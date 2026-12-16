@@ -69,9 +69,9 @@ Luego, editar las variables a gusto.
 
 ### Ejecución híbrida (desarrollo avanzado)
 
-Si preferís ejecutar la aplicación con el JDK de Java 21 instalado en tu máquina y usar Docker sólo para la base de datos, podés hacer lo siguiente:
+Si preferís ejecutar la aplicación con el JDK de Java 25 instalado en tu máquina y usar Docker sólo para la base de datos, podés hacer lo siguiente:
 
-1. Asegurarte de tener Java 21 instalado y configurado en tu sistema (sugiero temurin21).
+1. Asegurarte de tener Java 25 instalado y configurado en tu sistema (sugiero temurin25).
 2. Levantar únicamente MySQL y/o phpMyAdmin (el panel phpMyAdmin es opcional, se puede utilizar DBeaver, MySQL Workbench o cualquier otro cliente de base de datos):
 
 ```bash

@@ -97,10 +97,9 @@ public class BookServiceImpl implements BookService {
   private Genre getGenreOrThrow(Long genreId, String errorMessagePrefix) {
     return genreRepository
         .findById(genreId)
-        .orElseThrow(
-            () ->
-                new ResourceNotFoundException(
-                    errorMessagePrefix + ". Género con ID: " + genreId + NOT_FOUND_MESSAGE));
+        .orElseThrow(() ->
+            new ResourceNotFoundException(
+                errorMessagePrefix + ". Género con ID: " + genreId + NOT_FOUND_MESSAGE));
   }
 
   private BookResponseDTO restoreAndUpdateBookOrThrow(
@@ -118,10 +117,9 @@ public class BookServiceImpl implements BookService {
   private Book getBookByUuidOrThrow(UUID uuid, String errorMessagePrefix) {
     return bookRepository
         .findByUuid(uuid)
-        .orElseThrow(
-            () ->
-                new ResourceNotFoundException(
-                    errorMessagePrefix + ". " + this.buildUuidNotFoundMessage(uuid)));
+        .orElseThrow(() ->
+            new ResourceNotFoundException(
+                errorMessagePrefix + ". " + this.buildUuidNotFoundMessage(uuid)));
   }
 
   private void updateBookEntityFromRequest(

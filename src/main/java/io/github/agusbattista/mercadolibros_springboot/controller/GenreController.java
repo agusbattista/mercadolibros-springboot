@@ -51,10 +51,8 @@ public class GenreController {
     GenreResponseDTO genre =
         genreService
             .findByCode(code)
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException(
-                        "Género con código: " + code + NOT_FOUND_MESSAGE));
+            .orElseThrow(() ->
+                new ResourceNotFoundException("Género con código: " + code + NOT_FOUND_MESSAGE));
     return ResponseEntity.ok(genre);
   }
 
@@ -63,10 +61,8 @@ public class GenreController {
     GenreResponseDTO genre =
         genreService
             .findByName(name)
-            .orElseThrow(
-                () ->
-                    new ResourceNotFoundException(
-                        "Género con nombre: " + name + NOT_FOUND_MESSAGE));
+            .orElseThrow(() ->
+                new ResourceNotFoundException("Género con nombre: " + name + NOT_FOUND_MESSAGE));
     return ResponseEntity.ok(genre);
   }
 
