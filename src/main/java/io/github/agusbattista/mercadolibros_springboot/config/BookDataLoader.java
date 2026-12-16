@@ -1,13 +1,10 @@
 package io.github.agusbattista.mercadolibros_springboot.config;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.agusbattista.mercadolibros_springboot.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.model.Genre;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
-import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -15,9 +12,11 @@ import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
@@ -48,7 +47,7 @@ public class BookDataLoader implements CommandLineRunner {
     }
   }
 
-  private void loadBooksFromJson() throws IOException {
+  private void loadBooksFromJson() {
     InputStream inputStream = getClass().getResourceAsStream("/data/books.json");
     List<BookSeedDTO> seedBooks = objectMapper.readValue(inputStream, new TypeReference<>() {});
     Map<String, Genre> genreMap = this.saveGenres(seedBooks);
