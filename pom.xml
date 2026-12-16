@@ -166,4 +166,19 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- Se activa solo dentro del IDE (m2e: VS Code/Eclipse) para que compile en una
+         carpeta propia y no pise target/ mientras corre Maven -->
+    <profile>
+      <id>ide</id>
+      <activation>
+        <property>
+          <name>m2e.version</name>
+        </property>
+      </activation>
+      <build>
+        <directory>target-ide</directory>
+      </build>
+    </profile>
+  </profiles>
 </project>
