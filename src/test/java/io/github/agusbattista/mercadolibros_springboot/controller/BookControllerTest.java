@@ -169,9 +169,8 @@ class BookControllerTest {
     mockMvc
         .perform(get(url, uuid))
         .andExpect(status().isNotFound())
-        .andExpect(
-            result ->
-                assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()))
+        .andExpect(result ->
+            assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()))
         .andExpect(jsonPath("$.status").value(404));
 
     verify(bookService).findByUuid(uuid);
@@ -204,9 +203,8 @@ class BookControllerTest {
     mockMvc
         .perform(get(url))
         .andExpect(status().isNotFound())
-        .andExpect(
-            result ->
-                assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
+        .andExpect(result ->
+            assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
 
     verify(bookService).findByIsbn(isbn);
   }

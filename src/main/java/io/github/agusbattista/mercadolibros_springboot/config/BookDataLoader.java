@@ -62,15 +62,14 @@ public class BookDataLoader implements CommandLineRunner {
   @NonNull
   private Map<String, Genre> saveGenres(List<BookSeedDTO> seedBooks) {
     Map<String, Genre> genreMap = new HashMap<>();
-    seedBooks.forEach(
-        seed -> {
-          if (!genreMap.containsKey(seed.genre())) {
-            String formattedName = StringFormatter.formatName(seed.genre());
-            String code = StringFormatter.generateCode(formattedName);
-            Genre genre = this.getOrCreateGenre(code, formattedName);
-            genreMap.put(seed.genre(), genre);
-          }
-        });
+    seedBooks.forEach(seed -> {
+      if (!genreMap.containsKey(seed.genre())) {
+        String formattedName = StringFormatter.formatName(seed.genre());
+        String code = StringFormatter.generateCode(formattedName);
+        Genre genre = this.getOrCreateGenre(code, formattedName);
+        genreMap.put(seed.genre(), genre);
+      }
+    });
     return genreMap;
   }
 
@@ -78,31 +77,29 @@ public class BookDataLoader implements CommandLineRunner {
   private Genre getOrCreateGenre(String code, String formattedName) {
     return genreRepository
         .findByCode(code)
-        .orElseGet(
-            () -> {
-              Genre newGenre = new Genre();
-              newGenre.setName(formattedName);
-              newGenre.setCode(code);
-              return genreRepository.save(newGenre);
-            });
+        .orElseGet(() -> {
+          Genre newGenre = new Genre();
+          newGenre.setName(formattedName);
+          newGenre.setCode(code);
+          return genreRepository.save(newGenre);
+        });
   }
 
   @NonNull
   private List<Book> createBookList(List<BookSeedDTO> seedBooks, Map<String, Genre> genreMap) {
     return seedBooks.stream()
-        .map(
-            seed -> {
-              Book book = new Book();
-              book.setIsbn(seed.isbn());
-              book.setTitle(seed.title());
-              book.setAuthors(seed.authors());
-              book.setPrice(seed.price());
-              book.setDescription(seed.description());
-              book.setPublisher(seed.publisher());
-              book.setImageUrl(seed.imageUrl());
-              book.setGenre(genreMap.get(seed.genre()));
-              return book;
-            })
+        .map(seed -> {
+          Book book = new Book();
+          book.setIsbn(seed.isbn());
+          book.setTitle(seed.title());
+          book.setAuthors(seed.authors());
+          book.setPrice(seed.price());
+          book.setDescription(seed.description());
+          book.setPublisher(seed.publisher());
+          book.setImageUrl(seed.imageUrl());
+          book.setGenre(genreMap.get(seed.genre()));
+          return book;
+        })
         .toList();
   }
 }

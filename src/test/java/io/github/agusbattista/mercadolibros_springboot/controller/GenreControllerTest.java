@@ -140,9 +140,8 @@ class GenreControllerTest {
     mockMvc
         .perform(get(url, id))
         .andExpect(status().isNotFound())
-        .andExpect(
-            result ->
-                assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()))
+        .andExpect(result ->
+            assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()))
         .andExpect(jsonPath("$.status").value(404));
 
     verify(genreService).findById(id);
@@ -173,9 +172,8 @@ class GenreControllerTest {
     mockMvc
         .perform(get(url))
         .andExpect(status().isNotFound())
-        .andExpect(
-            result ->
-                assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
+        .andExpect(result ->
+            assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
 
     verify(genreService).findByCode(code);
   }
@@ -205,9 +203,8 @@ class GenreControllerTest {
     mockMvc
         .perform(get(url))
         .andExpect(status().isNotFound())
-        .andExpect(
-            result ->
-                assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
+        .andExpect(result ->
+            assertInstanceOf(ResourceNotFoundException.class, result.getResolvedException()));
 
     verify(genreService).findByName(name);
   }
