@@ -9,6 +9,12 @@
       "name": "springboot.version",
       "type": "java.lang.String",
       "description": "Versión actual de Spring Boot. Inyectada desde el POM.xml."
+    },
+    {
+      "name": "app.data-loader.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Habilita la carga automática de datos de prueba desde /data/books.json al iniciar la aplicación. Configurable con la variable de entorno DATA_LOADER_ENABLED.",
+      "defaultValue": true
     }
   ]
 }

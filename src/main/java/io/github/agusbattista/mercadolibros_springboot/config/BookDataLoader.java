@@ -14,11 +14,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
+@ConditionalOnBooleanProperty(name = "app.data-loader.enabled", matchIfMissing = true)
 @RequiredArgsConstructor
 @Slf4j
 public class BookDataLoader implements CommandLineRunner {
