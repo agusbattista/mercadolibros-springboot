@@ -34,7 +34,7 @@ docker compose up -d
  Este comando hará lo siguiente:
  - Compilará el código Java con Maven
  - Construirá la imagen de Docker para la aplicación
- - Levantará todos los servicios (app + MySQL + phpMyAdmin)
+ - Levantará todos los servicios (app + MySQL)
 
 > [!NOTE]
 > La primera vez que se ejecute, el proceso puede tardar unos minutos ya que debe descargar las dependencias necesarias.
@@ -46,12 +46,6 @@ La API estará disponible en:
 <http://localhost:8080/api/books>
 
 <http://localhost:8080/api/genres>
-
-El panel phpMyAdmin estará disponible en:
-<http://localhost:8081>
-
-> [!NOTE]
-> phpMyAdmin se conecta automáticamente con las credenciales configuradas en Docker Compose (por defecto: usuario `root`, contraseña `root`).
 
 ### Personalización de credenciales (opcional)
 
@@ -70,13 +64,13 @@ Luego, editar las variables a gusto.
 
 ### Ejecución híbrida (desarrollo avanzado)
 
-Si preferís ejecutar la aplicación con el JDK de Java 21 instalado en tu máquina y usar Docker sólo para la base de datos, podés hacer lo siguiente:
+Si preferís ejecutar la aplicación con el JDK de Java 25 instalado en tu máquina y usar Docker sólo para la base de datos, podés hacer lo siguiente:
 
-1. Asegurarte de tener Java 21 instalado y configurado en tu sistema (sugiero temurin21).
-2. Levantar únicamente MySQL y/o phpMyAdmin (el panel phpMyAdmin es opcional, se puede utilizar DBeaver, MySQL Workbench o cualquier otro cliente de base de datos):
+1. Asegurarte de tener Java 25 instalado y configurado en tu sistema (sugiero temurin25).
+2. Levantar únicamente MySQL:
 
 ```bash
-docker compose up -d mysql phpmyadmin
+docker compose up -d mysql
 ```
 
 3. Ejecutar la aplicación con Maven:
@@ -216,22 +210,15 @@ El proyecto contiene un **CommandLineRunner** que carga géneros y libros con da
 
 Si la base de datos ya contiene elementos (aunque estén eliminados lógicamente), no se agregarán libros.
 
+La carga está habilitada por defecto. Para desactivarla, definí la variable de entorno `DATA_LOADER_ENABLED` en `false` (por ejemplo, en el archivo `.env`):
+
+```bash
+DATA_LOADER_ENABLED=false
+```
+
 > [!WARNING]
 > Evite editar o borrar el archivo "src/main/resources/data/books.json" si no está seguro de cómo hacerlo o qué clases debe ajustar.
->
-> Si desea evitar que se carguen datos de prueba, elimine los siguientes archivos para no generar ningún conflicto:
 
-```text
-src/main/java/io/github/agusbattista/mercadolibros_springboot/config/BookDataLoader.java
-```
-
-```text
-src/test/java/io/github/agusbattista/mercadolibros_springboot/config/BookDataLoaderTest.java
-```
-
-```text
-src/main/resources/data/books.json
-```
 ### Sobre la base de datos
 
 En **application.properties** se utiliza la propiedad `spring.jpa.hibernate.ddl-auto=update`, lo que significa que Hibernate actualizará el esquema de la base de datos automáticamente según las entidades definidas en el código. Esto es útil para desarrollo, ya que permite que los cambios en las entidades se reflejen sin necesidad de ejecutar scripts SQL manualmente. 

@@ -10,13 +10,14 @@ services:
       DB_URL: ${DB_URL:-jdbc:mysql://mysql:3306/mercadolibros_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8}
       DB_USERNAME: ${DB_USERNAME:-usuario}
       DB_PASSWORD: ${DB_PASSWORD:-usuario123}
+      DATA_LOADER_ENABLED: ${DATA_LOADER_ENABLED:-true}
     restart: always
     depends_on:
       mysql:
         condition: service_healthy
 
   mysql:
-    image: mysql:8.4
+    image: mysql:9.7
     container_name: mercadolibros_mysql
     restart: always
     environment:
@@ -34,20 +35,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
-
-  phpmyadmin:
-    image: phpmyadmin/phpmyadmin
-    container_name: mercadolibros_phpmyadmin
-    restart: always
-    ports:
-      - "8081:80"
-    environment:
-      PMA_HOST: mysql
-      PMA_USER: ${PMA_USER:-root}
-      PMA_PASSWORD: ${PMA_PASSWORD:-root}
-    depends_on:
-      mysql:
-        condition: service_healthy
 
 volumes:
   mysql_data:
