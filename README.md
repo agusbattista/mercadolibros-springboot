@@ -34,7 +34,7 @@ docker compose up -d
  Este comando hará lo siguiente:
  - Compilará el código Java con Maven
  - Construirá la imagen de Docker para la aplicación
- - Levantará todos los servicios (app + MySQL + phpMyAdmin)
+ - Levantará todos los servicios (app + MySQL)
 
 > [!NOTE]
 > La primera vez que se ejecute, el proceso puede tardar unos minutos ya que debe descargar las dependencias necesarias.
@@ -45,12 +45,6 @@ docker compose up -d
 La API estará disponible en:
 <http://localhost:8080/api/books>
 <http://localhost:8080/api/genres>
-
-El panel phpMyAdmin estará disponible en:
-<http://localhost:8081>
-
-> [!NOTE]
-> phpMyAdmin se conecta automáticamente con las credenciales configuradas en Docker Compose (por defecto: usuario `root`, contraseña `root`).
 
 ### Personalización de credenciales (opcional)
 
@@ -72,10 +66,10 @@ Luego, editar las variables a gusto.
 Si preferís ejecutar la aplicación con el JDK de Java 25 instalado en tu máquina y usar Docker sólo para la base de datos, podés hacer lo siguiente:
 
 1. Asegurarte de tener Java 25 instalado y configurado en tu sistema (sugiero temurin25).
-2. Levantar únicamente MySQL y/o phpMyAdmin (el panel phpMyAdmin es opcional, se puede utilizar DBeaver, MySQL Workbench o cualquier otro cliente de base de datos):
+2. Levantar únicamente MySQL:
 
 ```bash
-docker compose up -d mysql phpmyadmin
+docker compose up -d mysql
 ```
 
 3. Ejecutar la aplicación con Maven:
