@@ -209,22 +209,15 @@ El proyecto contiene un **CommandLineRunner** que carga géneros y libros con da
 
 Si la base de datos ya contiene elementos (aunque estén eliminados lógicamente), no se agregarán libros.
 
+La carga está habilitada por defecto. Para desactivarla, definí la variable de entorno `DATA_LOADER_ENABLED` en `false` (por ejemplo, en el archivo `.env`):
+
+```bash
+DATA_LOADER_ENABLED=false
+```
+
 > [!WARNING]
 > Evite editar o borrar el archivo "src/main/resources/data/books.json" si no está seguro de cómo hacerlo o qué clases debe ajustar.
->
-> Si desea evitar que se carguen datos de prueba, elimine los siguientes archivos para no generar ningún conflicto:
 
-```text
-src/main/java/io/github/agusbattista/mercadolibros_springboot/config/BookDataLoader.java
-```
-
-```text
-src/test/java/io/github/agusbattista/mercadolibros_springboot/config/BookDataLoaderTest.java
-```
-
-```text
-src/main/resources/data/books.json
-```
 ### Sobre la base de datos
 
 En **application.properties** se utiliza la propiedad `spring.jpa.hibernate.ddl-auto=update`, lo que significa que Hibernate actualizará el esquema de la base de datos automáticamente según las entidades definidas en el código. Esto es útil para desarrollo, ya que permite que los cambios en las entidades se reflejen sin necesidad de ejecutar scripts SQL manualmente. 

@@ -10,6 +10,7 @@ services:
       DB_URL: ${DB_URL:-jdbc:mysql://mysql:3306/mercadolibros_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8}
       DB_USERNAME: ${DB_USERNAME:-usuario}
       DB_PASSWORD: ${DB_PASSWORD:-usuario123}
+      DATA_LOADER_ENABLED: ${DATA_LOADER_ENABLED:-true}
     restart: always
     depends_on:
       mysql:
