@@ -15,6 +15,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -58,6 +59,19 @@ public class GlobalExceptionHandler {
   public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
     log.warn("Argumento/s ilegal/es: {}", ex.getMessage());
     return this.buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+  }
+
+  // Bad Request (400) - Parámetro con tipo inválido (ej: UUID mal formado en la URL)
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+      MethodArgumentTypeMismatchException ex) {
+    log.warn("Parámetro con tipo inválido: {}", ex.getMessage());
+    Class<?> requiredType = ex.getRequiredType();
+    String typeName = requiredType != null ? requiredType.getSimpleName() : "esperado";
+    String message =
+        "El valor '%s' no es válido para el parámetro '%s' (tipo %s)"
+            .formatted(ex.getValue(), ex.getName(), typeName);
+    return this.buildResponse(HttpStatus.BAD_REQUEST, message);
   }
 
   // Bad Request (400) - Cuerpo de la petición vacío o inválido

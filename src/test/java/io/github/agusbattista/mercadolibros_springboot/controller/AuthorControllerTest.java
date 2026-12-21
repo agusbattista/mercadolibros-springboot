@@ -34,6 +34,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(AuthorController.class)
@@ -110,6 +111,24 @@ class AuthorControllerTest {
         .andExpect(jsonPath("$.status").value(404));
 
     verify(authorService).findByUuid(inexistentUuid);
+  }
+
+  @Test
+  void findByUuid_WhenUuidHasInvalidFormat_ShouldReturnBadRequest() throws Exception {
+    String url = BASE_URL + UUID_PATH_VARIABLE;
+
+    mockMvc
+        .perform(get(url, "no-es-un-uuid"))
+        .andExpect(status().isBadRequest())
+        .andExpect(result ->
+            assertInstanceOf(
+                MethodArgumentTypeMismatchException.class, result.getResolvedException()))
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.error").value("Bad Request"))
+        .andExpect(jsonPath("$.message").isNotEmpty())
+        .andExpect(jsonPath("$.timestamp").exists());
+
+    verify(authorService, never()).findByUuid(any(UUID.class));
   }
 
   @Test
