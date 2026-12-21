@@ -237,10 +237,6 @@ El proyecto contiene tests para las distintas capas de la aplicación (Controlle
 ./mvnw test
 ```
 
-### Colección Postman
-
-El archivo **"mercadolibros-springboot.postman_collection.json"** provee una colección para Postman que puede ser importada y utilizada. La ventaja de este enfoque es que ya tiene los endpoints disponibles y ejemplos de que se espera para cada uno.
-
 ### Comandos útiles
 
 ```bash
