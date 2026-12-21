@@ -212,6 +212,33 @@ class AuthorControllerTest {
   }
 
   @Test
+  void create_WhenFullNameHasNoLetters_ShouldReturnBadRequest() throws Exception {
+    AuthorRequestDTO invalidRequest = new AuthorRequestDTO("123", authorRequest.biography());
+    String requestBody = objectMapper.writeValueAsString(invalidRequest);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.fullName").exists());
+
+    verify(authorService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenFullNameIsJsonNumber_ShouldReturnBadRequest() throws Exception {
+    String requestBody =
+        objectMapper.writeValueAsString(
+            Map.of("fullName", 123, "biography", authorRequest.biography()));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.fullName").exists());
+
+    verify(authorService, never()).create(any());
+  }
+
+  @Test
   void create_WhenEmptyBodyRequest_ShouldReturnBadRequest() throws Exception {
     String invalidRequestBody = "";
 
@@ -257,6 +284,21 @@ class AuthorControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
+
+    verify(authorService, never()).update(any(), any());
+  }
+
+  @Test
+  void update_WhenFullNameHasNoLetters_ShouldReturnBadRequest() throws Exception {
+    String url = BASE_URL + UUID_PATH_VARIABLE;
+    AuthorRequestDTO invalidRequest = new AuthorRequestDTO("123", authorRequest.biography());
+    String requestBody = objectMapper.writeValueAsString(invalidRequest);
+
+    mockMvc
+        .perform(
+            put(url, uuid.toString()).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.fullName").exists());
 
     verify(authorService, never()).update(any(), any());
   }

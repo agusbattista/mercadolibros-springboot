@@ -239,6 +239,19 @@ class GenreControllerTest {
   }
 
   @Test
+  void create_WhenNameHasNoLetters_ShouldReturnBadRequest() throws Exception {
+    GenreRequestDTO invalidGenreRequest = new GenreRequestDTO("!!!");
+    String requestBody = objectMapper.writeValueAsString(invalidGenreRequest);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.name").exists());
+
+    verify(genreService, never()).create(any());
+  }
+
+  @Test
   void create_WhenGenreAlreadyExists_ShouldReturnConflict() throws Exception {
     String requestBody = objectMapper.writeValueAsString(genreRequest);
     when(genreService.create(any(GenreRequestDTO.class)))
@@ -297,6 +310,20 @@ class GenreControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService, never()).update(any(), any());
+  }
+
+  @Test
+  void update_WhenNameHasNoLetters_ShouldReturnBadRequest() throws Exception {
+    String url = BASE_URL + ID_PATH_VARIABLE;
+    GenreRequestDTO invalidGenreRequest = new GenreRequestDTO("123");
+    String requestBody = objectMapper.writeValueAsString(invalidGenreRequest);
+
+    mockMvc
+        .perform(put(url, 1L).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.name").exists());
 
     verify(genreService, never()).update(any(), any());
   }
