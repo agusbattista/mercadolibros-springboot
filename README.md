@@ -45,6 +45,8 @@ docker compose up -d
 La API estará disponible en:
 <http://localhost:8080/api/books>
 
+<http://localhost:8080/api/authors>
+
 <http://localhost:8080/api/genres>
 
 ### Personalización de credenciales (opcional)
@@ -104,6 +106,20 @@ docker compose up -d mysql
 - `PUT /api/books/{uuid}` - Actualizar un libro
 - `DELETE /api/books/{uuid}` - Eliminar un libro (borrado lógico / soft delete)
 
+#### Autores (/api/authors)
+- `GET /api/authors` - Listar todos los autores
+- `GET /api/authors/{uuid}` - Obtener un autor por su UUID
+- `GET /api/authors/search` - Buscar autores por su nombre
+  - **Parámetros opcionales (query params):**
+    - `name` - Buscar por nombre (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
+  - **Ejemplos:**
+    - `/api/authors/search?name=tolkien` - Autores cuyo nombre contenga "tolkien"
+    - `/api/authors/search` - Sin parámetros devuelve todos los autores
+- `POST /api/authors` - Crear un autor. Se envían su nombre completo (`fullName`) y una breve biografía (`biography`)
+- `PUT /api/authors/{uuid}` - Actualizar un autor
+- `DELETE /api/authors/{uuid}` - Eliminar un autor (borrado lógico / soft delete)
+- `PATCH /api/authors/{uuid}/restore` - Restaurar un autor eliminado lógicamente
+
 #### Géneros (/api/genres)
 - `GET /api/genres` - Listar todos los géneros literarios
 - `GET /api/genres/{id}` - Obtener un género por su ID
@@ -116,9 +132,9 @@ docker compose up -d mysql
 - `DELETE /api/genres/{id}` - Eliminar un género (borrado lógico / soft delete)
 
 > [!NOTE] 
-> La API utiliza UUID como identificador para las operaciones de modificación y búsqueda específica en libros y un ID autoincremental para los géneros.
+> La API utiliza UUID como identificador para las operaciones de modificación y búsqueda específica en libros y autores, y un ID autoincremental para los géneros.
 >
-> Al crear un libro, el sistema le asigna un UUID (que se incluye en la respuesta) para futuras consultas o modificaciones.
+> Al crear un libro o un autor, el sistema le asigna un UUID (que se incluye en la respuesta) para futuras consultas o modificaciones.
 >
 > Si intenta crear un libro con un ISBN que existe pero fue eliminado lógicamente, el sistema lo restaurará y actualizará sus datos.
 > 
@@ -141,7 +157,7 @@ Para evitar la creación de géneros duplicados por errores de tipeo o diferenci
 
 ### Paginación y ordenamiento
 
-Todos los endpoints que devuelven listas de libros (`GET /api/books`, `GET /api/books/search` y `GET /api/genres`) soportan paginación y ordenamiento mediante query params.
+Todos los endpoints que devuelven listas (`GET /api/books`, `GET /api/books/search`, `GET /api/authors`, `GET /api/authors/search` y `GET /api/genres`) soportan paginación y ordenamiento mediante query params.
 
 #### Parámetros de paginación
 
