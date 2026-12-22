@@ -3,6 +3,7 @@ package io.github.agusbattista.mercadolibros_springboot.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ class BookDataLoaderConditionTest {
       new ApplicationContextRunner()
           .withBean(BookRepository.class, () -> mock(BookRepository.class))
           .withBean(GenreRepository.class, () -> mock(GenreRepository.class))
+          .withBean(AuthorRepository.class, () -> mock(AuthorRepository.class))
           .withBean(ObjectMapper.class, ObjectMapper::new)
           .withUserConfiguration(BookDataLoader.class);
 

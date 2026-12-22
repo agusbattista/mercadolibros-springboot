@@ -8,8 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
 import java.util.List;
@@ -27,19 +29,23 @@ class BookDataLoaderTest {
 
   @Mock private BookRepository bookRepository;
   @Mock private GenreRepository genreRepository;
+  @Mock private AuthorRepository authorRepository;
   @Captor private ArgumentCaptor<List<Book>> listCaptor;
   private final ObjectMapper objectMapper = new ObjectMapper();
   private BookDataLoader bookDataLoader;
 
   @BeforeEach
   void setUp() {
-    bookDataLoader = new BookDataLoader(bookRepository, genreRepository, objectMapper);
+    bookDataLoader =
+        new BookDataLoader(bookRepository, genreRepository, authorRepository, objectMapper);
   }
 
   @Test
   void run_WhenDatabaseIsEmpty_ShouldLoadBooks() throws Exception {
     when(bookRepository.countAllIncludingDeleted()).thenReturn(0L);
     when(genreRepository.save(any(Genre.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    when(authorRepository.save(any(Author.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
     bookDataLoader.run();
@@ -50,6 +56,15 @@ class BookDataLoaderTest {
     assertThat(savedBooks).isNotEmpty();
     assertThat(savedBooks.getFirst().getTitle()).isNotBlank();
     assertThat(savedBooks.getFirst().getGenre()).isNotNull();
+    assertThat(savedBooks)
+        .allSatisfy(book -> assertThat(book.getAuthors()).isNotEmpty().doesNotContainNull());
+    assertThat(savedBooks)
+        .filteredOn(book -> book.getTitle().equals("Design Patterns"))
+        .singleElement()
+        .satisfies(book ->
+            assertThat(book.getAuthors())
+                .extracting(Author::getFullName)
+                .containsExactly("Erich Gamma", "Richard Helm", "Ralph Johnson", "John Vlissides"));
     verify(bookRepository).countAllIncludingDeleted();
   }
 
@@ -61,6 +76,6 @@ class BookDataLoaderTest {
 
     verify(bookRepository).countAllIncludingDeleted();
     verify(bookRepository, never()).saveAll(anyList());
-    verifyNoInteractions(genreRepository);
+    verifyNoInteractions(genreRepository, authorRepository);
   }
 }

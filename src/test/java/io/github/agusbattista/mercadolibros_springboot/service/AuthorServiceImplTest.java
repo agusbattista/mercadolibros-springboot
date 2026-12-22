@@ -10,11 +10,13 @@ import static org.mockito.Mockito.when;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
+import io.github.agusbattista.mercadolibros_springboot.exception.ResourceInUseException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapper;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapperImpl;
 import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
+import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +34,7 @@ import org.springframework.data.domain.Pageable;
 class AuthorServiceImplTest {
 
   @Mock private AuthorRepository authorRepository;
+  @Mock private BookRepository bookRepository;
 
   private final AuthorMapper authorMapper = new AuthorMapperImpl();
 
@@ -44,7 +47,7 @@ class AuthorServiceImplTest {
 
   @BeforeEach
   void setUp() {
-    authorService = new AuthorServiceImpl(authorRepository, authorMapper);
+    authorService = new AuthorServiceImpl(authorRepository, bookRepository, authorMapper);
 
     uuid1 = UUID.randomUUID();
     author = new Author();
@@ -241,6 +244,17 @@ class AuthorServiceImplTest {
 
     verify(authorRepository).findByUuid(uuid1);
     verify(authorRepository).delete(author);
+  }
+
+  @Test
+  void deleteByUuid_WhenAuthorHasBooks_ShouldThrowResourceInUseException() {
+    when(authorRepository.findByUuid(uuid1)).thenReturn(Optional.of(author));
+    when(bookRepository.countByAuthorIdIncludingDeleted(author.getId())).thenReturn(1L);
+
+    assertThatThrownBy(() -> authorService.deleteByUuid(uuid1))
+        .isInstanceOf(ResourceInUseException.class);
+
+    verify(authorRepository, never()).delete(any(Author.class));
   }
 
   @Test

@@ -1,6 +1,8 @@
 package io.github.agusbattista.mercadolibros_springboot.repository;
 
 import io.github.agusbattista.mercadolibros_springboot.model.Author;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -18,6 +20,8 @@ public interface AuthorRepository extends JpaRepository<Author, Long> {
   Page<Author> findAll(@NonNull Pageable pageable);
 
   Optional<Author> findByUuid(UUID uuid);
+
+  List<Author> findAllByUuidIn(Collection<UUID> uuids);
 
   Page<Author> findByFullNameContainingIgnoreCase(String fullName, Pageable pageable);
 

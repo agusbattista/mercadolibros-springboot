@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 @RestControllerAdvice
 @Slf4j
@@ -74,13 +76,35 @@ public class GlobalExceptionHandler {
     return this.buildResponse(HttpStatus.BAD_REQUEST, message);
   }
 
-  // Bad Request (400) - Cuerpo de la petición vacío o inválido
+  /*
+   * Bad Request (400) - Cuerpo de la petición vacío o inválido.
+   * Si el JSON es correcto pero un campo no se puede convertir a su tipo (ej: UUID mal formado),
+   * se informa el campo con el mismo formato que los errores de validación.
+   */
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<Map<String, Object>> handleMalformedJson(
       HttpMessageNotReadableException ex) {
     log.warn("JSON inválido recibido: {}", ex.getMessage());
+    if (ex.getCause() instanceof MismatchedInputException cause && !cause.getPath().isEmpty()) {
+      return this.buildValidationResponse(
+          Map.of(this.buildFieldPath(cause.getPath()), List.of("El formato no es válido")));
+    }
     return this.buildResponse(
         HttpStatus.BAD_REQUEST, "El cuerpo de la petición está vacío o es inválido");
+  }
+
+  // Ejemplo: "authorIds[0]". Los elementos de una lista no tienen nombre, solo índice
+  private String buildFieldPath(List<JacksonException.Reference> path) {
+    StringBuilder fieldPath = new StringBuilder();
+    for (JacksonException.Reference reference : path) {
+      if (reference.getPropertyName() == null) {
+        fieldPath.append('[').append(reference.getIndex()).append(']');
+      } else {
+        if (!fieldPath.isEmpty()) fieldPath.append('.');
+        fieldPath.append(reference.getPropertyName());
+      }
+    }
+    return fieldPath.toString();
   }
 
   /*

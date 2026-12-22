@@ -93,14 +93,14 @@ docker compose up -d mysql
 - `GET /api/books/search` - Buscar libros por criterios (título, autores, género, editorial)
   - **Parámetros opcionales (query params):**
     - `title` - Buscar por título (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
-    - `authors` - Buscar por autores (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
+    - `authors` - Buscar por el nombre de alguno de sus autores (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
     - `genre` - Buscar por género (búsqueda exacta por nombre, no es sensible a mayúsculas y minúsculas)
     - `publisher` - Buscar por editorial (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
   - **Ejemplos:**
     - `/api/books/search?title=Design%20Patterns` - Libros cuyo título contenga "design patterns"
     - `/api/books/search?genre=FANTASÍA&authors=Patrick` - Libros de "patrick" del género "fantasía"
     - `/api/books/search` - Sin parámetros devuelve todos los libros
-- `POST /api/books` - Crear un libro
+- `POST /api/books` - Crear un libro. Los autores se envían en `authorIds`: una lista con los UUID de autores existentes, sin repetir y ordenada por importancia
 - `PUT /api/books/{uuid}` - Actualizar un libro
 - `DELETE /api/books/{uuid}` - Eliminar un libro (borrado lógico / soft delete)
 
@@ -135,6 +135,10 @@ Para evitar la creación de géneros duplicados por errores de tipeo o diferenci
 ### Integridad referencial entre libros y géneros
 - Borrado protegido: no se permite eliminar un género si existen libros en el catálogo (activos o eliminados lógicamente) que estén asociados a él. En dicho caso, la API devolverá un error con su mensaje y código correspondiente.
 
+### Integridad referencial entre libros y autores
+- Un libro puede tener varios autores y un autor puede tener varios libros. Los autores se devuelven siempre en el orden en que se enviaron en `authorIds`.
+- Borrado protegido: no se permite eliminar un autor si existen libros en el catálogo (activos o eliminados lógicamente) que estén asociados a él.
+
 ### Paginación y ordenamiento
 
 Todos los endpoints que devuelven listas de libros (`GET /api/books`, `GET /api/books/search` y `GET /api/genres`) soportan paginación y ordenamiento mediante query params.
@@ -150,6 +154,7 @@ Todos los endpoints que devuelven listas de libros (`GET /api/books`, `GET /api/
   - Dirección puede ser `asc` (ascendente) o `desc` (descendente)
   - Se pueden aplicar múltiples ordenamientos agregando múltiples parámetros `sort`
   - Se puede utilizar cualquiera de los campos de un libro para el ordenamiento. Por defecto es ascendente
+  - `sort=authors` ordena por el nombre del autor principal (el primero de la lista)
 
 #### Ejemplos de uso
 
@@ -191,7 +196,12 @@ En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
   "uuid": "15226072-bbe0-402c-8691-2da79692be1b",
   "isbn": "9788466357562",
   "title": "1984",
-  "authors": "George Orwell",
+  "authors": [
+    {
+      "uuid": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "fullName": "George Orwell"
+    }
+  ],
   "price": 8.99,
   "description": "La novela distópica más famosa sobre el totalitarismo y la vigilancia masiva.",
   "publisher": "Debolsillo",
@@ -206,7 +216,7 @@ En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
 
 ### Datos de prueba
 
-El proyecto contiene un **CommandLineRunner** que carga géneros y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los test.
+El proyecto contiene un **CommandLineRunner** que carga géneros, autores y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los test.
 
 Si la base de datos ya contiene elementos (aunque estén eliminados lógicamente), no se agregarán libros.
 

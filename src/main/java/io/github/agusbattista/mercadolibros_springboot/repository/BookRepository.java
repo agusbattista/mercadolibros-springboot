@@ -31,7 +31,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
       """
       SELECT b FROM Book b WHERE
       (:title IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :title, '%'))) AND
-      (:authors IS NULL OR LOWER(b.authors) LIKE LOWER(CONCAT('%', :authors, '%'))) AND
+      (:authors IS NULL OR EXISTS (
+        SELECT 1 FROM b.authors a WHERE LOWER(a.fullName) LIKE LOWER(CONCAT('%', :authors, '%')))) AND
       (:genre IS NULL OR (b.genre.name) = (:genre)) AND
       (:publisher IS NULL OR LOWER(b.publisher) LIKE LOWER(CONCAT('%', :publisher, '%')))
       """)
@@ -42,7 +43,11 @@ public interface BookRepository extends JpaRepository<Book, Long> {
       @Param("publisher") String publisher,
       Pageable pageable);
 
-  @Query(value = "SELECT * FROM books WHERE isbn = :isbn", nativeQuery = true)
+  /*  mainAuthorName es un @Formula y SELECT * no lo incluye. Va en NULL porque solo sirve para
+  ordenar */
+  @Query(
+      value = "SELECT b.*, NULL AS mainAuthorName FROM books b WHERE b.isbn = :isbn",
+      nativeQuery = true)
   Optional<Book> findByIsbnIncludingDeleted(@Param("isbn") String isbn);
 
   @Query(value = "SELECT COUNT(*) FROM books", nativeQuery = true)
@@ -50,4 +55,9 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 
   @Query(value = "SELECT COUNT(*) FROM books WHERE genre_id = :genreId", nativeQuery = true)
   long countByGenreIdIncludingDeleted(@Param("genreId") Long genreId);
+
+  @Query(
+      value = "SELECT COUNT(*) FROM book_authors WHERE author_id = :authorId",
+      nativeQuery = true)
+  long countByAuthorIdIncludingDeleted(@Param("authorId") Long authorId);
 }

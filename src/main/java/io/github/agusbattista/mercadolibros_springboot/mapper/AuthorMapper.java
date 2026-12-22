@@ -2,6 +2,7 @@ package io.github.agusbattista.mercadolibros_springboot.mapper;
 
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorResponseDTO;
+import io.github.agusbattista.mercadolibros_springboot.dto.AuthorSummaryDTO;
 import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import org.mapstruct.InheritConfiguration;
 import org.mapstruct.Mapper;
@@ -17,6 +18,8 @@ public interface AuthorMapper {
   Author toEntity(AuthorRequestDTO request);
 
   AuthorResponseDTO toResponse(Author author);
+
+  AuthorSummaryDTO toSummary(Author author);
 
   @InheritConfiguration
   void updateEntityFromRequest(AuthorRequestDTO request, @MappingTarget Author entity);

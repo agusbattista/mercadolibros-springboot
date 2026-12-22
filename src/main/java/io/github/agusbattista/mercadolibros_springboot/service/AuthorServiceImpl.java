@@ -3,10 +3,12 @@ package io.github.agusbattista.mercadolibros_springboot.service;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
+import io.github.agusbattista.mercadolibros_springboot.exception.ResourceInUseException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapper;
 import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
+import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthorServiceImpl implements AuthorService {
 
   private final AuthorRepository authorRepository;
+  private final BookRepository bookRepository;
   private final AuthorMapper authorMapper;
 
   @Override
@@ -72,6 +75,7 @@ public class AuthorServiceImpl implements AuthorService {
   public void deleteByUuid(UUID uuid) {
     Objects.requireNonNull(uuid, "El UUID no puede ser nulo para realizar la eliminación");
     Author author = this.getAuthorByUuidOrThrow(uuid, "No se puede eliminar");
+    this.checkNoBooksAssociatedOrThrow(author);
     authorRepository.delete(author);
   }
 
@@ -110,6 +114,15 @@ public class AuthorServiceImpl implements AuthorService {
         .findByUuid(uuid)
         .orElseThrow(
             () -> new ResourceNotFoundException(prefix + this.buildUuidNotFoundMessage(uuid)));
+  }
+
+  private void checkNoBooksAssociatedOrThrow(Author author) {
+    if (bookRepository.countByAuthorIdIncludingDeleted(author.getId()) > 0) {
+      throw new ResourceInUseException(
+          "No se puede eliminar el autor: "
+              + author.getFullName()
+              + " porque existen libros asociados a él en el catálogo actual o en el registro histórico");
+    }
   }
 
   private String buildUuidNotFoundMessage(UUID uuid) {
