@@ -98,6 +98,15 @@ class GenreServiceImplTest {
   }
 
   @Test
+  void findByName_WhenNameIsBlank_ShouldThrowIllegalArgumentException() {
+    assertThatThrownBy(() -> genreService.findByName("   "))
+        .isInstanceOf(IllegalArgumentException.class)
+        .message()
+        .isNotBlank();
+    verify(genreRepository, never()).findByCode(any());
+  }
+
+  @Test
   void findByName_WhenNameExists_ShouldReturnGenre() {
     String name = "Fantasía";
     when(genreRepository.findByCode("FANTASIA")).thenReturn(Optional.of(genre));
