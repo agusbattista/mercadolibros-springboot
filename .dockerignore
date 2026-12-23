@@ -27,8 +27,7 @@ mvnw.cmd
 README.md
 HELP.md
 LICENSE
-browser-screenshot.jpg
-env.example
+.env.example
 
 # Docker configuration files
 docker-compose.yml

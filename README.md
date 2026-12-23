@@ -1,8 +1,6 @@
-## MercadoLibros REST API
+## MercadoLibros API
 
-Este repositorio contiene una API REST hecha con Spring Boot que provee un CRUD de libros y sus géneros literarios.
-
-<img src="browser-screenshot.jpg" width="65%" alt="Captura de pantalla de la API en funcionamiento" />
+Este repositorio contiene una API hecha con Spring Boot que provee un CRUD de libros, sus autores y sus géneros literarios.
 
 ### Programa necesario para ejecutar la aplicación:
 
@@ -43,6 +41,7 @@ docker compose up -d
 ### Corroborar que funciona
 
 La API estará disponible en:
+
 <http://localhost:8080/api/books>
 
 <http://localhost:8080/api/authors>
@@ -53,10 +52,10 @@ La API estará disponible en:
 
 El proyecto viene configurado con credenciales por defecto para desarrollo local.
 
-Para configurar tus propias credenciales podes renombrar el archivo env.example a .env de la siguiente manera:
+Para configurar tus propias credenciales podés copiar el archivo .env.example a .env de la siguiente manera:
 
 ```bash
-mv env.example .env
+cp .env.example .env
 ```
 
 Luego, editar las variables a gusto.
@@ -123,10 +122,10 @@ docker compose up -d mysql
 #### Géneros (/api/genres)
 - `GET /api/genres` - Listar todos los géneros literarios
 - `GET /api/genres/{id}` - Obtener un género por su ID
-- `GET /api/genres/code/{code}` - Obtener un género por su código exacto. Por ejemplo: CIENCA_FICCION (no es sensible a mayúsculas y minúsculas)
+- `GET /api/genres/code/{code}` - Obtener un género por su código exacto. Por ejemplo: CIENCIA_FICCION (no es sensible a mayúsculas y minúsculas)
 - `GET /api/genres/search` - Buscar un género por su nombre.
   - **Ejemplo de búsqueda por nombre:**
-    - `/api/genres/search?name=ciencia%20ficcion` - Buscar género por su nombre (busqueda exacta, no es sensible a mayúsculas y minúsculas)
+    - `/api/genres/search?name=ciencia%20ficcion` - Buscar género por su nombre (búsqueda exacta, no es sensible a mayúsculas y minúsculas)
 - `POST /api/genres` - Crear un género literario
 - `PUT /api/genres/{id}` - Actualizar un género existente
 - `DELETE /api/genres/{id}` - Eliminar un género (borrado lógico / soft delete)
@@ -232,9 +231,9 @@ En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
 
 ### Datos de prueba
 
-El proyecto contiene un **CommandLineRunner** que carga géneros, autores y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los test.
+El proyecto contiene un **CommandLineRunner** que carga géneros, autores y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los tests.
 
-Si la base de datos ya contiene elementos (aunque estén eliminados lógicamente), no se agregarán libros.
+Si la base de datos ya contiene libros (aunque estén eliminados lógicamente), no se cargarán datos de prueba.
 
 La carga está habilitada por defecto. Para desactivarla, definí la variable de entorno `DATA_LOADER_ENABLED` en `false` (por ejemplo, en el archivo `.env`):
 
@@ -281,14 +280,14 @@ docker compose logs -f app
 # Cerrar los logs
 # Ctrl + C en la terminal en la que se están mostrando
 
-# Correr todos los test, excepto el que levanta el contexto de Spring Boot (útil para desarrollo ágil)
+# Correr todos los tests, excepto el que levanta el contexto de Spring Boot (útil para desarrollo ágil)
 ./mvnw test -Dtest='*,!MercadolibrosSpringbootApplicationTests'
 ```
 
 ### Sobre el proyecto
 
 > [!IMPORTANT]
-> - Está en su primera versión.
+> - Está en su segunda versión.
 > - Está **completamente dockerizado:** sólo necesitás Docker Desktop para ejecutarlo, sin configuraciones manuales de Java o bases de datos.
 > - Se pretende comenzar por lo más básico para luego poder iterar sobre ello, construyendo nuevas funcionalidades y mejorando las existentes. 
 > - Se demuestra lo aprendido a través de los avances del proyecto.
