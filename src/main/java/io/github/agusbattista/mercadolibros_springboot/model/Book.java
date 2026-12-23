@@ -2,11 +2,17 @@ package io.github.agusbattista.mercadolibros_springboot.model;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.ListIndexBase;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UuidGenerator;
@@ -14,6 +20,11 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "books")
+/*
+ * No usar delete()/deleteById() para eliminar libros: antes de ejecutar este UPDATE, Hibernate
+ * borra físicamente las filas de book_authors y el libro eliminado perdería sus autores.
+ * Para eliminar, marcar con setDeleted(true). Se mantiene solo como resguardo ante un DELETE físico.
+ */
 @SQLDelete(sql = "UPDATE books SET deleted = true WHERE id = ?")
 @SQLRestriction("deleted = false")
 @Getter
@@ -43,8 +54,36 @@ public class Book {
   @Column(nullable = false)
   private String title;
 
-  @Column(nullable = false)
-  private String authors;
+  /*
+   * Autores ordenados por importancia: el primero es el principal.
+   * Para modificarlos, asignar una lista nueva con setAuthors(). Reordenar la lista
+   * existente puede violar la restricción única (book_id, author_id).
+   */
+  @ManyToMany(fetch = FetchType.LAZY)
+  @JoinTable(
+      name = "book_authors",
+      joinColumns = @JoinColumn(name = "book_id", nullable = false),
+      inverseJoinColumns = @JoinColumn(name = "author_id", nullable = false),
+      uniqueConstraints =
+          @UniqueConstraint(
+              name = "uk_book_authors_book_author",
+              columnNames = {"book_id", "author_id"}))
+  @OrderColumn(name = "author_order", nullable = false)
+  @ListIndexBase(1)
+  @BatchSize(size = 50)
+  private List<Author> authors = new ArrayList<>();
+
+  /*
+   * Nombre del autor principal. No es una columna: se calcula al consultar.
+   * Existe para poder ordenar libros por autor sin duplicar filas.
+   */
+  @Formula(
+      """
+      (SELECT a.full_name FROM book_authors ba JOIN authors a ON a.id = ba.author_id
+       WHERE ba.book_id = id AND ba.author_order = 1)
+      """)
+  @Setter(AccessLevel.NONE)
+  private String mainAuthorName;
 
   @Column(nullable = false, precision = 10, scale = 2)
   private BigDecimal price;

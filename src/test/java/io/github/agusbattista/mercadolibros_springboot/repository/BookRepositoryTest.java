@@ -1,11 +1,20 @@
 package io.github.agusbattista.mercadolibros_springboot.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.model.Genre;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import org.hibernate.SessionFactory;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,7 +46,7 @@ class BookRepositoryTest {
     book1 = new Book();
     book1.setIsbn("9786073155731");
     book1.setTitle("Canción de Hielo y Fuego (Colección)");
-    book1.setAuthors("George R. R. Martin");
+    book1.setAuthors(this.persistAuthors("George R. R. Martin"));
     book1.setPrice(new BigDecimal("33.99"));
     book1.setDescription(
         "La saga completa de Canción de Hielo y Fuego, la obra maestra de la fantasía moderna.");
@@ -50,7 +59,7 @@ class BookRepositoryTest {
     book2 = new Book();
     book2.setIsbn("9788445073728");
     book2.setTitle("La Comunidad del Anillo");
-    book2.setAuthors("J. R. R. Tolkien");
+    book2.setAuthors(this.persistAuthors("J. R. R. Tolkien"));
     book2.setPrice(new BigDecimal("12.99"));
     book2.setDescription("La primera parte de la historia de la Guerra del Anillo.");
     book2.setPublisher("Minotauro");
@@ -62,7 +71,7 @@ class BookRepositoryTest {
     book3 = new Book();
     book3.setIsbn("9788401337208");
     book3.setTitle("El nombre del viento");
-    book3.setAuthors("Patrick Rothfuss");
+    book3.setAuthors(this.persistAuthors("Patrick Rothfuss"));
     book3.setPrice(new BigDecimal("17.99"));
     book3.setDescription(
         "La historia de Kvothe, músico, mendigo, ladrón, estudiante, mago, héroe y asesino.");
@@ -101,7 +110,8 @@ class BookRepositoryTest {
         bookRepository.findBooksByCriteria(null, "martin", null, null, Pageable.unpaged());
     assertThat(found.getContent())
         .hasSize(1)
-        .extracting(Book::getAuthors)
+        .flatExtracting(Book::getAuthors)
+        .extracting(Author::getFullName)
         .containsExactly("George R. R. Martin");
   }
 
@@ -223,7 +233,7 @@ class BookRepositoryTest {
     Book distractorBook = new Book();
     distractorBook.setIsbn("1111111111111");
     distractorBook.setTitle("Libro de Cocina");
-    distractorBook.setAuthors("Chef X");
+    distractorBook.setAuthors(this.persistAuthors("Chef X"));
     distractorBook.setPrice(new BigDecimal("10.00"));
     distractorBook.setGenre(genre2);
     distractorBook.setPublisher("Editorial X");
@@ -250,7 +260,7 @@ class BookRepositoryTest {
     Book book4 = new Book();
     book4.setIsbn("9788466353779");
     book4.setTitle("Dune");
-    book4.setAuthors("Frank Herbert");
+    book4.setAuthors(this.persistAuthors("Frank Herbert"));
     book4.setPrice(new BigDecimal("14.99"));
     book4.setDescription(
         "La mayor epopeya de ciencia ficción de todos los tiempos ambientada en Arrakis.");
@@ -332,12 +342,13 @@ class BookRepositoryTest {
     Book book = new Book();
     book.setIsbn("9780134757599");
     book.setTitle("Refactoring");
-    book.setAuthors("Martin Fowler");
+    book.setAuthors(this.persistAuthors("Martin Fowler"));
     book.setPrice(new BigDecimal("57.99"));
     book.setGenre(genre3);
     book.setPublisher("Addison-Wesley Professional");
     book.setDescription(
-        "Una guía definitiva sobre cómo mejorar el diseño del código existente sin cambiar su comportamiento externo.");
+        "Una guía definitiva sobre cómo mejorar el diseño del código existente sin cambiar su"
+            + " comportamiento externo.");
     book.setImageUrl(
         "https://books.google.com/books/publisher/content?id=2H1_DwAAQBAJ&printsec=frontcover&img=1&zoom=4&edge=curl&source=gbs_api");
     Book savedBook = entityManager.persist(book);
@@ -381,5 +392,175 @@ class BookRepositoryTest {
     entityManager.flush();
 
     assertThat(bookRepository.countByGenreIdIncludingDeleted(genreTech.getId())).isEqualTo(1);
+  }
+
+  private List<Author> persistAuthors(String... fullNames) {
+    return Arrays.stream(fullNames)
+        .map(fullName -> {
+          Author author = new Author();
+          author.setFullName(fullName);
+          author.setBiography("Biografía de " + fullName);
+          return entityManager.persist(author);
+        })
+        .collect(Collectors.toCollection(ArrayList::new));
+  }
+
+  private List<String> findAuthorNames(Book book) {
+    entityManager.flush();
+    entityManager.clear();
+    return bookRepository.findByUuid(book.getUuid()).orElseThrow().getAuthors().stream()
+        .map(Author::getFullName)
+        .toList();
+  }
+
+  @Test
+  void authors_ShouldKeepInsertionOrderStartingAtOne() {
+    List<Author> authors = this.persistAuthors("Zeta", "Alfa", "Media");
+    book1.setAuthors(new ArrayList<>(List.of(authors.get(2), authors.get(0), authors.get(1))));
+
+    assertThat(this.findAuthorNames(book1)).containsExactly("Media", "Zeta", "Alfa");
+    List<?> positions =
+        entityManager
+            .getEntityManager()
+            .createNativeQuery(
+                "SELECT author_order FROM book_authors WHERE book_id = :id ORDER BY author_order",
+                Integer.class)
+            .setParameter("id", book1.getId())
+            .getResultList();
+    assertThat(positions).isEqualTo(List.of(1, 2, 3));
+  }
+
+  @Test
+  void authors_WhenReplacedWithReversedList_ShouldUpdateOrder() {
+    book1.setAuthors(this.persistAuthors("Primero", "Segundo", "Tercero"));
+    entityManager.flush();
+
+    book1.setAuthors(new ArrayList<>(book1.getAuthors().reversed()));
+
+    assertThat(this.findAuthorNames(book1)).containsExactly("Tercero", "Segundo", "Primero");
+  }
+
+  @Test
+  void authors_WhenRepeatedInSameBook_ShouldViolateUniqueConstraint() {
+    Author author = this.persistAuthors("Repetido").getFirst();
+    book1.setAuthors(new ArrayList<>(List.of(author, author)));
+
+    assertThatThrownBy(() -> entityManager.flush())
+        .isInstanceOf(ConstraintViolationException.class);
+  }
+
+  @Test
+  void authors_WhenSharedBetweenBooks_ShouldBeAllowed() {
+    List<Author> shared = this.persistAuthors("Compartido");
+    book1.setAuthors(new ArrayList<>(shared));
+    book2.setAuthors(new ArrayList<>(shared));
+    entityManager.flush();
+
+    assertThat(bookRepository.countByAuthorIdIncludingDeleted(shared.getFirst().getId()))
+        .isEqualTo(2);
+  }
+
+  @Test
+  void countByAuthorIdIncludingDeleted_WhenBookIsSoftDeleted_ShouldStillCountIt() {
+    Long authorId = book1.getAuthors().getFirst().getId();
+    book1.setDeleted(true);
+    bookRepository.save(book1);
+    entityManager.flush();
+
+    assertThat(bookRepository.countByAuthorIdIncludingDeleted(authorId)).isEqualTo(1);
+  }
+
+  @Test
+  void softDelete_ShouldKeepAuthorsAndTheirOrder() {
+    book1.setAuthors(this.persistAuthors("Zeta", "Alfa", "Media"));
+    entityManager.flush();
+
+    book1.setDeleted(true);
+    bookRepository.save(book1);
+    entityManager.flush();
+    entityManager.clear();
+
+    assertThat(bookRepository.findByUuid(book1.getUuid())).isEmpty();
+    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn()).orElseThrow();
+    assertThat(deleted.getAuthors())
+        .extracting(Author::getFullName)
+        .containsExactly("Zeta", "Alfa", "Media");
+  }
+
+  @Test
+  void findBooksByCriteria_WhenSeveralAuthorsMatch_ShouldNotDuplicateBook() {
+    book1.setAuthors(this.persistAuthors("Ana Pérez", "Luis Pérez"));
+    entityManager.flush();
+
+    Page<Book> found =
+        bookRepository.findBooksByCriteria(null, "pérez", null, null, PageRequest.of(0, 5));
+
+    assertThat(found.getContent()).containsExactly(book1);
+    assertThat(found.getTotalElements()).isEqualTo(1);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenOnlySecondaryAuthorMatches_ShouldReturnBook() {
+    book1.setAuthors(this.persistAuthors("Ana Pérez", "Luis Gómez"));
+    entityManager.flush();
+
+    Page<Book> found =
+        bookRepository.findBooksByCriteria(null, "gómez", null, null, PageRequest.of(0, 5));
+
+    assertThat(found.getContent()).containsExactly(book1);
+  }
+
+  @Test
+  void restore_WhenAuthorsAreReplaced_ShouldKeepOnlyNewAuthorsInOrder() {
+    List<Author> authors = this.persistAuthors("Zeta", "Alfa", "Media");
+    book1.setAuthors(new ArrayList<>(List.of(authors.get(0), authors.get(1))));
+    book1.setDeleted(true);
+    entityManager.flush();
+    entityManager.clear();
+
+    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn()).orElseThrow();
+    deleted.setDeleted(false);
+    deleted.setAuthors(new ArrayList<>(List.of(authors.get(1), authors.get(2))));
+    bookRepository.save(deleted);
+
+    assertThat(this.findAuthorNames(deleted)).containsExactly("Alfa", "Media");
+  }
+
+  @Test
+  void sortByMainAuthorName_ShouldUseFirstAuthorWithoutDuplicatingBooks() {
+    book1.setAuthors(this.persistAuthors("Marta", "Alfa"));
+    book2.setAuthors(this.persistAuthors("Zeta", "Beta"));
+    book3.setAuthors(this.persistAuthors("Carlos"));
+    entityManager.flush();
+    entityManager.clear();
+    Pageable pageable = PageRequest.of(0, 2, Sort.by("mainAuthorName"));
+
+    Page<Book> all = bookRepository.findAll(pageable);
+    Page<Book> search = bookRepository.findBooksByCriteria(null, null, null, null, pageable);
+
+    assertThat(all.getContent()).containsExactly(book3, book1);
+    assertThat(all.getTotalElements()).isEqualTo(3);
+    assertThat(search.getContent()).containsExactly(book3, book1);
+    assertThat(search.getTotalElements()).isEqualTo(3);
+  }
+
+  @Test
+  void findAll_ShouldLoadAuthorsOfAllBooksInOneExtraQuery() {
+    entityManager.clear();
+    Statistics statistics =
+        entityManager
+            .getEntityManager()
+            .getEntityManagerFactory()
+            .unwrap(SessionFactory.class)
+            .getStatistics();
+    statistics.setStatisticsEnabled(true);
+    statistics.clear();
+
+    Page<Book> found = bookRepository.findAll(PageRequest.of(0, 5));
+    found.forEach(book -> assertThat(book.getAuthors()).hasSize(1));
+
+    // Una consulta para los 3 libros y otra para los autores de todos ellos
+    assertThat(found.getContent()).hasSize(3);
+    assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
   }
 }

@@ -2,7 +2,12 @@
   {
     "isbn": "9780134757599",
     "title": "Refactoring",
-    "authors": "Martin Fowler",
+    "authors": [
+      {
+        "fullName": "Martin Fowler",
+        "biography": "Ingeniero de software y escritor británico, referente en refactorización, arquitectura de software y metodologías ágiles. Es uno de los firmantes del Manifiesto Ágil."
+      }
+    ],
     "price": 57.99,
     "description": "Una guía definitiva sobre cómo mejorar el diseño del código existente sin cambiar su comportamiento externo.",
     "publisher": "Addison-Wesley Professional",
@@ -12,7 +17,24 @@
   {
     "isbn": "9780201633610",
     "title": "Design Patterns",
-    "authors": "Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides",
+    "authors": [
+      {
+        "fullName": "Erich Gamma",
+        "biography": "Informático suizo, coautor de Design Patterns e integrante de la llamada «Banda de los Cuatro». Participó en la creación de JUnit y lideró el desarrollo de Eclipse. Trabajó en Microsoft y participó en el desarrollo de tecnologías relacionadas con Visual Studio Code."
+      },
+      {
+        "fullName": "Richard Helm",
+        "biography": "Especialista en diseño orientado a objetos, coautor de Design Patterns e integrante de la llamada «Banda de los Cuatro»."
+      },
+      {
+        "fullName": "Ralph Johnson",
+        "biography": "Informático estadounidense y profesor de la Universidad de Illinois en Urbana-Champaign. Es coautor de Design Patterns e integrante de la llamada «Banda de los Cuatro»."
+      },
+      {
+        "fullName": "John Vlissides",
+        "biography": "Informático estadounidense (1961-2005), investigador de IBM. Fue coautor de Design Patterns e integrante de la llamada «Banda de los Cuatro»."
+      }
+    ],
     "price": 54.99,
     "description": "El libro clásico que introdujo los patrones de diseño en la ingeniería de software.",
     "publisher": "Addison-Wesley Professional",
@@ -22,7 +44,16 @@
   {
     "isbn": "9780321247148",
     "title": "Design Patterns Explained",
-    "authors": "Alan Shalloway, James R. Trott",
+    "authors": [
+      {
+        "fullName": "Alan Shalloway",
+        "biography": "Consultor y formador en desarrollo de software, especializado en patrones de diseño y metodologías ágiles. Es coautor de Design Patterns Explained."
+      },
+      {
+        "fullName": "James R. Trott",
+        "biography": "Consultor y autor especializado en desarrollo de software, coautor de Design Patterns Explained junto a Alan Shalloway."
+      }
+    ],
     "price": 49.99,
     "description": "Una nueva perspectiva sobre el diseño orientado a objetos y los patrones de diseño.",
     "publisher": "Addison-Wesley Professional",
@@ -32,7 +63,12 @@
   {
     "isbn": "9786073155731",
     "title": "Canción de Hielo y Fuego (Colección)",
-    "authors": "George R. R. Martin",
+    "authors": [
+      {
+        "fullName": "George R. R. Martin",
+        "biography": "Escritor y guionista estadounidense nacido en 1948, autor de la saga de fantasía Canción de Hielo y Fuego, adaptada a la televisión como Game of Thrones."
+      }
+    ],
     "price": 33.99,
     "description": "La saga completa de Canción de Hielo y Fuego, la obra maestra de la fantasía moderna.",
     "publisher": "Plaza & Janés",
@@ -42,7 +78,12 @@
   {
     "isbn": "9788445073728",
     "title": "La Comunidad del Anillo",
-    "authors": "J. R. R. Tolkien",
+    "authors": [
+      {
+        "fullName": "J. R. R. Tolkien",
+        "biography": "Escritor, filólogo y profesor británico (1892-1973), autor de El Hobbit y El Señor de los Anillos. Es considerado uno de los padres de la fantasía moderna."
+      }
+    ],
     "price": 12.99,
     "description": "La primera parte de la historia de la Guerra del Anillo.",
     "publisher": "Minotauro",
@@ -52,7 +93,12 @@
   {
     "isbn": "9788401337208",
     "title": "El nombre del viento",
-    "authors": "Patrick Rothfuss",
+    "authors": [
+      {
+        "fullName": "Patrick Rothfuss",
+        "biography": "Escritor estadounidense de fantasía nacido en 1973, autor de la serie Crónica del Asesino de Reyes, iniciada con El nombre del viento."
+      }
+    ],
     "price": 17.99,
     "description": "La historia de Kvothe, músico, mendigo, ladrón, estudiante, mago, héroe y asesino.",
     "publisher": "Plaza & Janés",
@@ -62,7 +108,12 @@
   {
     "isbn": "9788466353779",
     "title": "Dune",
-    "authors": "Frank Herbert",
+    "authors": [
+      {
+        "fullName": "Frank Herbert",
+        "biography": "Escritor y periodista estadounidense (1920-1986), autor de Dune, una de las novelas más influyentes de la ciencia ficción."
+      }
+    ],
     "price": 14.99,
     "description": "La mayor epopeya de ciencia ficción de todos los tiempos ambientada en Arrakis.",
     "publisher": "Debolsillo",
@@ -72,7 +123,12 @@
   {
     "isbn": "9788466357562",
     "title": "1984",
-    "authors": "George Orwell",
+    "authors": [
+      {
+        "fullName": "George Orwell",
+        "biography": "Seudónimo de Eric Arthur Blair (1903-1950), escritor y periodista británico, autor de 1984 y Rebelión en la granja."
+      }
+    ],
     "price": 8.99,
     "description": "La novela distópica más famosa sobre el totalitarismo y la vigilancia masiva.",
     "publisher": "Debolsillo",
@@ -82,7 +138,12 @@
   {
     "isbn": "9789878000978",
     "title": "El Principito",
-    "authors": "Antoine de Saint-Exupéry",
+    "authors": [
+      {
+        "fullName": "Antoine de Saint-Exupéry",
+        "biography": "Escritor y aviador francés (1900-1944), autor de El Principito, Vuelo nocturno y Tierra de hombres."
+      }
+    ],
     "price": 6.99,
     "description": "Un cuento poético filosófico acompañado de ilustraciones hechas con acuarelas por el autor.",
     "publisher": "Salamandra",
@@ -92,7 +153,12 @@
   {
     "isbn": "9788420667577",
     "title": "Sherlock Holmes: Las aventuras imprescindibles",
-    "authors": "Sir Arthur Conan Doyle",
+    "authors": [
+      {
+        "fullName": "Sir Arthur Conan Doyle",
+        "biography": "Escritor y médico británico (1859-1930), creador del detective Sherlock Holmes y autor de El mundo perdido."
+      }
+    ],
     "price": 10.99,
     "description": "Colección de los mejores casos del detective más famoso de Londres.",
     "publisher": "Alianza Editorial",

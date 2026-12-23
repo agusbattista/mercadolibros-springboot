@@ -1,8 +1,6 @@
-## MercadoLibros REST API
+## MercadoLibros API
 
-Este repositorio contiene una API REST hecha con Spring Boot que provee un CRUD de libros y sus géneros literarios.
-
-<img src="browser-screenshot.jpg" width="65%" alt="Captura de pantalla de la API en funcionamiento" />
+Este repositorio contiene una API hecha con Spring Boot que provee un CRUD de libros, sus autores y sus géneros literarios.
 
 ### Programa necesario para ejecutar la aplicación:
 
@@ -43,17 +41,21 @@ docker compose up -d
 ### Corroborar que funciona
 
 La API estará disponible en:
+
 <http://localhost:8080/api/books>
+
+<http://localhost:8080/api/authors>
+
 <http://localhost:8080/api/genres>
 
 ### Personalización de credenciales (opcional)
 
 El proyecto viene configurado con credenciales por defecto para desarrollo local.
 
-Para configurar tus propias credenciales podes renombrar el archivo env.example a .env de la siguiente manera:
+Para configurar tus propias credenciales podés copiar el archivo .env.example a .env de la siguiente manera:
 
 ```bash
-mv env.example .env
+cp .env.example .env
 ```
 
 Luego, editar las variables a gusto.
@@ -92,32 +94,46 @@ docker compose up -d mysql
 - `GET /api/books/search` - Buscar libros por criterios (título, autores, género, editorial)
   - **Parámetros opcionales (query params):**
     - `title` - Buscar por título (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
-    - `authors` - Buscar por autores (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
+    - `authors` - Buscar por el nombre de alguno de sus autores (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
     - `genre` - Buscar por género (búsqueda exacta por nombre, no es sensible a mayúsculas y minúsculas)
     - `publisher` - Buscar por editorial (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
   - **Ejemplos:**
     - `/api/books/search?title=Design%20Patterns` - Libros cuyo título contenga "design patterns"
     - `/api/books/search?genre=FANTASÍA&authors=Patrick` - Libros de "patrick" del género "fantasía"
     - `/api/books/search` - Sin parámetros devuelve todos los libros
-- `POST /api/books` - Crear un libro
+- `POST /api/books` - Crear un libro. Los autores se envían en `authorIds`: una lista con los UUID de autores existentes, sin repetir y ordenada por importancia
 - `PUT /api/books/{uuid}` - Actualizar un libro
 - `DELETE /api/books/{uuid}` - Eliminar un libro (borrado lógico / soft delete)
+
+#### Autores (/api/authors)
+- `GET /api/authors` - Listar todos los autores
+- `GET /api/authors/{uuid}` - Obtener un autor por su UUID
+- `GET /api/authors/search` - Buscar autores por su nombre
+  - **Parámetros opcionales (query params):**
+    - `name` - Buscar por nombre (búsqueda parcial, no es sensible a mayúsculas y minúsculas)
+  - **Ejemplos:**
+    - `/api/authors/search?name=tolkien` - Autores cuyo nombre contenga "tolkien"
+    - `/api/authors/search` - Sin parámetros devuelve todos los autores
+- `POST /api/authors` - Crear un autor. Se envían su nombre completo (`fullName`) y una breve biografía (`biography`)
+- `PUT /api/authors/{uuid}` - Actualizar un autor
+- `DELETE /api/authors/{uuid}` - Eliminar un autor (borrado lógico / soft delete)
+- `PATCH /api/authors/{uuid}/restore` - Restaurar un autor eliminado lógicamente
 
 #### Géneros (/api/genres)
 - `GET /api/genres` - Listar todos los géneros literarios
 - `GET /api/genres/{id}` - Obtener un género por su ID
-- `GET /api/genres/code/{code}` - Obtener un género por su código exacto. Por ejemplo: CIENCA_FICCION (no es sensible a mayúsculas y minúsculas)
+- `GET /api/genres/code/{code}` - Obtener un género por su código exacto. Por ejemplo: CIENCIA_FICCION (no es sensible a mayúsculas y minúsculas)
 - `GET /api/genres/search` - Buscar un género por su nombre.
   - **Ejemplo de búsqueda por nombre:**
-    - `/api/genres/search?name=ciencia%20ficcion` - Buscar género por su nombre (busqueda exacta, no es sensible a mayúsculas y minúsculas)
+    - `/api/genres/search?name=ciencia%20ficcion` - Buscar género por su nombre (búsqueda exacta, no es sensible a mayúsculas y minúsculas)
 - `POST /api/genres` - Crear un género literario
 - `PUT /api/genres/{id}` - Actualizar un género existente
 - `DELETE /api/genres/{id}` - Eliminar un género (borrado lógico / soft delete)
 
 > [!NOTE] 
-> La API utiliza UUID como identificador para las operaciones de modificación y búsqueda específica en libros y un ID autoincremental para los géneros.
+> La API utiliza UUID como identificador para las operaciones de modificación y búsqueda específica en libros y autores, y un ID autoincremental para los géneros.
 >
-> Al crear un libro, el sistema le asigna un UUID (que se incluye en la respuesta) para futuras consultas o modificaciones.
+> Al crear un libro o un autor, el sistema le asigna un UUID (que se incluye en la respuesta) para futuras consultas o modificaciones.
 >
 > Si intenta crear un libro con un ISBN que existe pero fue eliminado lógicamente, el sistema lo restaurará y actualizará sus datos.
 > 
@@ -129,14 +145,18 @@ docker compose up -d mysql
 
 Para evitar la creación de géneros duplicados por errores de tipeo o diferencias en mayúsculas y minúsculas, la API implementa una normalización estricta al crear o actualizar géneros:
 - Formateo: un nombre ingresado como `   cIenCia  FiCcÍon  ` es convertido automáticamente a `Ciencia Ficción`
-- Código único: a partir del nombre se genera un código único en mayúsculas y con guiones bajos. Por ejemplo: `Ciencia Ficción` se convierte en `CIENCIA_FICCION`. Este código es utilizado para búsquedas exactas y para evitar duplicados
+- Código único: a partir del nombre se genera un código único en mayúsculas y con guiones bajos. Por ejemplo: `Ciencia Ficción` se convierte en `CIENCIA_FICCION`. Este código es utilizado para búsquedas exactas y para evitar duplicados.
 
 ### Integridad referencial entre libros y géneros
-- Borrado protegido: no se permite eliminar un género si existen libros en el catálogo (activos o eliminados lógicamente) que estén asociados a él. En dicho caso, la API devolverá un error con su mensaje y código correspondiente
+- Borrado protegido: no se permite eliminar un género si existen libros en el catálogo (activos o eliminados lógicamente) que estén asociados a él. En dicho caso, la API devolverá un error con su mensaje y código correspondiente.
+
+### Integridad referencial entre libros y autores
+- Un libro puede tener varios autores y un autor puede tener varios libros. Los autores se devuelven siempre en el orden en que se enviaron en `authorIds`.
+- Borrado protegido: no se permite eliminar un autor si existen libros en el catálogo (activos o eliminados lógicamente) que estén asociados a él.
 
 ### Paginación y ordenamiento
 
-Todos los endpoints que devuelven listas de libros (`GET /api/books`, `GET /api/books/search` y `GET /api/genres`) soportan paginación y ordenamiento mediante query params.
+Todos los endpoints que devuelven listas (`GET /api/books`, `GET /api/books/search`, `GET /api/authors`, `GET /api/authors/search` y `GET /api/genres`) soportan paginación y ordenamiento mediante query params.
 
 #### Parámetros de paginación
 
@@ -149,6 +169,7 @@ Todos los endpoints que devuelven listas de libros (`GET /api/books`, `GET /api/
   - Dirección puede ser `asc` (ascendente) o `desc` (descendente)
   - Se pueden aplicar múltiples ordenamientos agregando múltiples parámetros `sort`
   - Se puede utilizar cualquiera de los campos de un libro para el ordenamiento. Por defecto es ascendente
+  - `sort=authors` ordena por el nombre del autor principal (el primero de la lista)
 
 #### Ejemplos de uso
 
@@ -190,7 +211,12 @@ En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
   "uuid": "15226072-bbe0-402c-8691-2da79692be1b",
   "isbn": "9788466357562",
   "title": "1984",
-  "authors": "George Orwell",
+  "authors": [
+    {
+      "uuid": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "fullName": "George Orwell"
+    }
+  ],
   "price": 8.99,
   "description": "La novela distópica más famosa sobre el totalitarismo y la vigilancia masiva.",
   "publisher": "Debolsillo",
@@ -205,9 +231,9 @@ En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
 
 ### Datos de prueba
 
-El proyecto contiene un **CommandLineRunner** que carga géneros y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los test.
+El proyecto contiene un **CommandLineRunner** que carga géneros, autores y libros con datos de prueba. Esto ocurre la primera vez que se ejecuta la aplicación o que se corren los tests.
 
-Si la base de datos ya contiene elementos (aunque estén eliminados lógicamente), no se agregarán libros.
+Si la base de datos ya contiene libros (aunque estén eliminados lógicamente), no se cargarán datos de prueba.
 
 La carga está habilitada por defecto. Para desactivarla, definí la variable de entorno `DATA_LOADER_ENABLED` en `false` (por ejemplo, en el archivo `.env`):
 
@@ -236,10 +262,6 @@ El proyecto contiene tests para las distintas capas de la aplicación (Controlle
 ./mvnw test
 ```
 
-### Colección Postman
-
-El archivo **"mercadolibros-springboot.postman_collection.json"** provee una colección para Postman que puede ser importada y utilizada. La ventaja de este enfoque es que ya tiene los endpoints disponibles y ejemplos de que se espera para cada uno.
-
 ### Comandos útiles
 
 ```bash
@@ -258,14 +280,14 @@ docker compose logs -f app
 # Cerrar los logs
 # Ctrl + C en la terminal en la que se están mostrando
 
-# Correr todos los test, excepto el que levanta el contexto de Spring Boot (útil para desarrollo ágil)
+# Correr todos los tests, excepto el que levanta el contexto de Spring Boot (útil para desarrollo ágil)
 ./mvnw test -Dtest='*,!MercadolibrosSpringbootApplicationTests'
 ```
 
 ### Sobre el proyecto
 
 > [!IMPORTANT]
-> - Está en su primera versión.
+> - Está en su segunda versión.
 > - Está **completamente dockerizado:** sólo necesitás Docker Desktop para ejecutarlo, sin configuraciones manuales de Java o bases de datos.
 > - Se pretende comenzar por lo más básico para luego poder iterar sobre ello, construyendo nuevas funcionalidades y mejorando las existentes. 
 > - Se demuestra lo aprendido a través de los avances del proyecto.

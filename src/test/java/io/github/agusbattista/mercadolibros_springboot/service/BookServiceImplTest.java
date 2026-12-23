@@ -3,20 +3,25 @@ package io.github.agusbattista.mercadolibros_springboot.service;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import io.github.agusbattista.mercadolibros_springboot.dto.AuthorSummaryDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
+import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapperImpl;
 import io.github.agusbattista.mercadolibros_springboot.mapper.BookMapper;
 import io.github.agusbattista.mercadolibros_springboot.mapper.BookMapperImpl;
 import io.github.agusbattista.mercadolibros_springboot.mapper.GenreMapper;
 import io.github.agusbattista.mercadolibros_springboot.mapper.GenreMapperImpl;
+import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,36 +34,44 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class BookServiceImplTest {
 
   @Mock private BookRepository bookRepository;
   @Mock private GenreRepository genreRepository;
+  @Mock private AuthorRepository authorRepository;
 
   private final GenreMapper genreMapper = new GenreMapperImpl();
-  private final BookMapper bookMapper = new BookMapperImpl(genreMapper);
+  private final BookMapper bookMapper = new BookMapperImpl(genreMapper, new AuthorMapperImpl());
 
   private BookService bookService;
 
   private BookRequestDTO bookRequest;
 
   private Genre genre;
+  private Author author1;
+  private Author author2;
 
   @BeforeEach
   void setUp() {
-    bookService = new BookServiceImpl(bookRepository, bookMapper, genreRepository);
+    bookService =
+        new BookServiceImpl(bookRepository, bookMapper, genreRepository, authorRepository);
 
     genre = new Genre();
     genre.setId(1L);
     genre.setName("Fantasía");
     genre.setCode("FANTASIA");
 
+    author1 = this.createAuthor(1L, "George R. R. Martin");
+    author2 = this.createAuthor(2L, "Elio M. García");
+
     bookRequest =
         new BookRequestDTO(
             "9786073155731",
             "Canción de Hielo y Fuego (Colección)",
-            "George R. R. Martin",
+            List.of(author1.getUuid(), author2.getUuid()),
             new BigDecimal("33.99"),
             "La saga completa de Canción de Hielo y Fuego, la obra maestra de la fantasía moderna.",
             "Plaza & Janés",
@@ -113,8 +126,33 @@ class BookServiceImplTest {
   }
 
   @Test
+  void create_WhenAnAuthorDoesNotExist_ShouldThrowResourceNotFoundException() {
+    when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds())).thenReturn(List.of(author1));
+
+    assertThatThrownBy(() -> bookService.create(bookRequest))
+        .isInstanceOf(ResourceNotFoundException.class);
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
+  void update_WhenAnAuthorDoesNotExist_ShouldThrowResourceNotFoundException() {
+    UUID uuid = UUID.randomUUID();
+    when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds())).thenReturn(List.of(author1));
+
+    assertThatThrownBy(() -> bookService.update(uuid, bookRequest))
+        .isInstanceOf(ResourceNotFoundException.class);
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
   void create_WhenBookDoesNotExist_ShouldReturnSavedBook() {
     when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
         .thenReturn(Optional.empty());
     when(bookRepository.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -122,6 +160,9 @@ class BookServiceImplTest {
     BookResponseDTO result = bookService.create(bookRequest);
 
     assertThat(result.isbn()).isEqualTo(bookRequest.isbn());
+    assertThat(result.authors())
+        .extracting(AuthorSummaryDTO::uuid)
+        .containsExactlyElementsOf(bookRequest.authorIds());
     verify(genreRepository).findById(bookRequest.genreId());
     verify(bookRepository).findByIsbnIncludingDeleted(bookRequest.isbn());
     verify(bookRepository).save(any(Book.class));
@@ -130,6 +171,8 @@ class BookServiceImplTest {
   @Test
   void create_WhenBookExists_ShouldThrowDuplicateResourceException() {
     when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     Book book = bookMapper.toEntity(bookRequest);
     book.setDeleted(false);
     when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
@@ -146,6 +189,8 @@ class BookServiceImplTest {
   @Test
   void create_WhenDeletedBookExists_ShouldReturnBook() {
     when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     Book book = bookMapper.toEntity(bookRequest);
     book.setDeleted(true);
     when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
@@ -155,6 +200,9 @@ class BookServiceImplTest {
     BookResponseDTO result = bookService.create(bookRequest);
 
     assertThat(result.isbn()).isEqualTo(bookRequest.isbn());
+    assertThat(result.authors())
+        .extracting(AuthorSummaryDTO::uuid)
+        .containsExactlyElementsOf(bookRequest.authorIds());
     verify(genreRepository).findById(bookRequest.genreId());
     verify(bookRepository).findByIsbnIncludingDeleted(bookRequest.isbn());
     verify(bookRepository).save(argThat(savedBook -> !savedBook.isDeleted()));
@@ -175,7 +223,9 @@ class BookServiceImplTest {
     bookService.deleteByUuid(uuid);
 
     verify(bookRepository).findByUuid(uuid);
-    verify(bookRepository).delete(book);
+    verify(bookRepository).save(book);
+    verify(bookRepository, never()).delete(any(Book.class));
+    assertThat(book.isDeleted()).isTrue();
   }
 
   @Test
@@ -206,6 +256,8 @@ class BookServiceImplTest {
   void update_WhenBookDoesNotExist_ShouldThrowResourceNotFoundException() {
     UUID uuid = UUID.randomUUID();
     when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     when(bookRepository.findByUuid(uuid)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> bookService.update(uuid, bookRequest))
@@ -234,8 +286,11 @@ class BookServiceImplTest {
     book.setGenre(genre);
     book.setUuid(uuid);
     book.setTitle("Old title");
+    book.setAuthors(new ArrayList<>(List.of(author2)));
     String newTitle = bookRequest.title();
     when(genreRepository.findById(bookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     when(bookRepository.findByUuid(uuid)).thenReturn(Optional.of(book));
     when(bookRepository.save(book)).thenReturn(book);
 
@@ -243,6 +298,9 @@ class BookServiceImplTest {
 
     assertThat(result.uuid()).isEqualTo(uuid);
     assertThat(result.title()).isEqualTo(newTitle);
+    assertThat(result.authors())
+        .extracting(AuthorSummaryDTO::uuid)
+        .containsExactlyElementsOf(bookRequest.authorIds());
     assertThat(result.genre().id()).isEqualTo(genre.getId());
     verify(genreRepository).findById(bookRequest.genreId());
     verify(bookRepository).findByUuid(uuid);
@@ -258,6 +316,8 @@ class BookServiceImplTest {
     String newIsbn = "9780321247148";
     BookRequestDTO newBookRequest = this.createNewBookRequestWithIsbn(newIsbn);
     when(genreRepository.findById(newBookRequest.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(newBookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     when(bookRepository.findByUuid(uuid)).thenReturn(Optional.of(book));
     when(bookRepository.findByIsbnIncludingDeleted(newIsbn)).thenReturn(Optional.empty());
     when(bookRepository.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -286,7 +346,7 @@ class BookServiceImplTest {
             new BookRequestDTO(
                 newIsbn,
                 "Refactoring",
-                "Martin Fowler",
+                List.of(author1.getUuid()),
                 new BigDecimal("57.99"),
                 "Una guía definitiva sobre cómo mejorar el diseño del código existente sin cambiar su comportamiento externo.",
                 "Addison-Wesley Professional",
@@ -298,6 +358,8 @@ class BookServiceImplTest {
     techGenre.setName("Tecnología");
     techGenre.setCode("TECNOLOGIA");
     when(genreRepository.findById(newBookRequest.genreId())).thenReturn(Optional.of(techGenre));
+    when(authorRepository.findAllByUuidIn(newBookRequest.authorIds()))
+        .thenReturn(List.of(author2, author1));
     when(bookRepository.findByUuid(uuid)).thenReturn(Optional.of(book));
     when(bookRepository.findByIsbnIncludingDeleted(newIsbn)).thenReturn(Optional.of(otherBook));
 
@@ -354,6 +416,36 @@ class BookServiceImplTest {
   }
 
   @Test
+  void findAll_SortedByAuthors_ShouldSortByMainAuthorAndReportRequestedSort() {
+    Pageable requested =
+        PageRequest.of(1, 5, Sort.by(Sort.Order.desc("authors"), Sort.Order.asc("price")));
+    Pageable translated =
+        PageRequest.of(1, 5, Sort.by(Sort.Order.desc("mainAuthorName"), Sort.Order.asc("price")));
+    when(bookRepository.findAll(translated)).thenReturn(Page.empty(translated));
+
+    PagedResponse<BookResponseDTO> response = bookService.findAll(requested);
+
+    assertThat(response.page()).isEqualTo(1);
+    assertThat(response.sort()).containsExactly(entry("authors", "DESC"), entry("price", "ASC"));
+    verify(bookRepository).findAll(translated);
+  }
+
+  @Test
+  void findBooksByCriteria_SortedByAuthors_ShouldFilterByAuthorsAndSortByMainAuthor() {
+    String authors = "Martin";
+    Pageable requested = PageRequest.of(0, 5, Sort.by("authors"));
+    Pageable translated = PageRequest.of(0, 5, Sort.by("mainAuthorName"));
+    when(bookRepository.findBooksByCriteria(null, authors, null, null, translated))
+        .thenReturn(Page.empty(translated));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria(null, authors, null, null, requested);
+
+    assertThat(response.sort()).containsExactly(entry("authors", "ASC"));
+    verify(bookRepository).findBooksByCriteria(null, authors, null, null, translated);
+  }
+
+  @Test
   void findAll_Paged_WhenEmpty_ShouldReturnEmptyPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
     Page<Book> emptyPage = Page.empty(pageable);
@@ -367,11 +459,20 @@ class BookServiceImplTest {
     verify(bookRepository).findAll(pageable);
   }
 
+  private Author createAuthor(Long id, String fullName) {
+    Author author = new Author();
+    author.setId(id);
+    author.setUuid(UUID.randomUUID());
+    author.setFullName(fullName);
+    author.setBiography("Biografía de " + fullName);
+    return author;
+  }
+
   private BookRequestDTO createNewBookRequestWithIsbn(String newIsbn) {
     return new BookRequestDTO(
         newIsbn,
         bookRequest.title(),
-        bookRequest.authors(),
+        bookRequest.authorIds(),
         bookRequest.price(),
         bookRequest.description(),
         bookRequest.publisher(),

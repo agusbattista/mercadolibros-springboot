@@ -50,6 +50,10 @@ public class GenreServiceImpl implements GenreService {
   @Override
   public Optional<GenreResponseDTO> findByName(String name) {
     Objects.requireNonNull(name, "El nombre no puede ser nulo para realizar la búsqueda");
+    if (name.isBlank()) {
+      throw new IllegalArgumentException(
+          "El nombre no puede estar vacío para realizar la búsqueda");
+    }
     return genreRepository
         .findByCode(StringFormatter.generateCode(name))
         .map(genreMapper::toResponse);
@@ -139,7 +143,8 @@ public class GenreServiceImpl implements GenreService {
       throw new ResourceInUseException(
           "No se puede eliminar el género: "
               + genre.getName()
-              + " porque existen libros asociados a él en el catálogo actual o en el registro histórico");
+              + " porque existen libros asociados a él en el catálogo actual o en el registro"
+              + " histórico");
     }
   }
 

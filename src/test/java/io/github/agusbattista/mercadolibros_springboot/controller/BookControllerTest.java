@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.agusbattista.mercadolibros_springboot.dto.AuthorSummaryDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreResponseDTO;
@@ -25,6 +26,7 @@ import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResour
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.service.BookService;
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +51,7 @@ class BookControllerTest {
   private BookResponseDTO bookResponse;
   private PagedResponse<BookResponseDTO> pagedResponse;
 
+  private static final UUID AUTHOR_ID = UUID.randomUUID();
   private static final String BASE_URL = "/api/books";
   private static final String UUID_PATH_VARIABLE = "/{uuid}";
 
@@ -58,7 +61,7 @@ class BookControllerTest {
         new BookRequestDTO(
             "9786073155731",
             "Canción de Hielo y Fuego (Colección)",
-            "George R. R. Martin",
+            List.of(AUTHOR_ID),
             new BigDecimal("33.99"),
             "La saga completa de Canción de Hielo y Fuego, la obra maestra de la fantasía moderna.",
             "Plaza & Janés",
@@ -72,7 +75,7 @@ class BookControllerTest {
             UUID.randomUUID(),
             "9786073155731",
             "Canción de Hielo y Fuego (Colección)",
-            "George R. R. Martin",
+            List.of(new AuthorSummaryDTO(AUTHOR_ID, "George R. R. Martin")),
             new BigDecimal("33.99"),
             "La saga completa de Canción de Hielo y Fuego, la obra maestra de la fantasía moderna.",
             "Plaza & Janés",
@@ -155,7 +158,9 @@ class BookControllerTest {
         .andExpect(content().contentType(MediaType.APPLICATION_JSON))
         .andExpect(jsonPath("$.uuid").value(uuid.toString()))
         .andExpect(jsonPath("$.isbn").value(bookResponse.isbn()))
-        .andExpect(jsonPath("$.genre.id").value(1));
+        .andExpect(jsonPath("$.genre.id").value(1))
+        .andExpect(jsonPath("$.authors[0].uuid").value(AUTHOR_ID.toString()))
+        .andExpect(jsonPath("$.authors[0].fullName").value("George R. R. Martin"));
 
     verify(bookService).findByUuid(uuid);
   }
@@ -276,6 +281,69 @@ class BookControllerTest {
   }
 
   @Test
+  void create_WhenAuthorsAreEmpty_ShouldReturnBadRequest() throws Exception {
+    this.assertInvalidAuthorIds(List.of(), "authorIds");
+  }
+
+  @Test
+  void create_WhenAuthorsAreRepeated_ShouldReturnBadRequest() throws Exception {
+    this.assertInvalidAuthorIds(List.of(AUTHOR_ID, AUTHOR_ID), "authorIds");
+  }
+
+  @Test
+  void create_WhenAuthorIsNull_ShouldReturnBadRequest() throws Exception {
+    this.assertInvalidAuthorIds(Collections.singletonList(null), "authorIds[0]");
+  }
+
+  @Test
+  void create_WhenAuthorUuidHasInvalidFormat_ShouldReturnBadRequestWithField() throws Exception {
+    this.assertInvalidFormat(AUTHOR_ID.toString(), "uuid-invalido", "authorIds[0]");
+  }
+
+  @Test
+  void create_WhenPriceIsNotANumber_ShouldReturnBadRequestWithField() throws Exception {
+    this.assertInvalidFormat("33.99", "\"abc\"", "price");
+  }
+
+  private void assertInvalidFormat(String validValue, String invalidValue, String field)
+      throws Exception {
+    String requestBody =
+        objectMapper.writeValueAsString(bookRequest).replace(validValue, invalidValue);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.length()").value(1))
+        .andExpect(jsonPath("$.errors['" + field + "']").exists());
+
+    verify(bookService, never()).create(any());
+  }
+
+  private void assertInvalidAuthorIds(List<UUID> authorIds, String field) throws Exception {
+    BookRequestDTO invalidRequest =
+        new BookRequestDTO(
+            bookRequest.isbn(),
+            bookRequest.title(),
+            authorIds,
+            bookRequest.price(),
+            bookRequest.description(),
+            bookRequest.publisher(),
+            bookRequest.genreId(),
+            bookRequest.imageUrl());
+
+    mockMvc
+        .perform(
+            post(BASE_URL)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidRequest)))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.length()").value(1))
+        .andExpect(jsonPath("$.errors['" + field + "']").exists());
+
+    verify(bookService, never()).create(any());
+  }
+
+  @Test
   void create_WhenBookAlreadyExists_ShouldReturnConflict() throws Exception {
     String requestBody = objectMapper.writeValueAsString(bookRequest);
     when(bookService.create(any(BookRequestDTO.class)))
@@ -291,6 +359,21 @@ class BookControllerTest {
   }
 
   @Test
+  void create_WhenAnAuthorDoesNotExist_ShouldReturnNotFound() throws Exception {
+    String requestBody = objectMapper.writeValueAsString(bookRequest);
+    when(bookService.create(any(BookRequestDTO.class)))
+        .thenThrow(new ResourceNotFoundException("Autor no encontrado"));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService).create(any(BookRequestDTO.class));
+  }
+
+  @Test
   void create_WhenMalformedJson_ShouldReturnBadRequest() throws Exception {
     String invalidJson = "{ isbn: ";
 
@@ -299,6 +382,18 @@ class BookControllerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.status").value(400))
         .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenBodyIsNotAnObject_ShouldReturnBadRequestWithoutFieldErrors() throws Exception {
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content("[]"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.message").exists())
+        .andExpect(jsonPath("$.errors").doesNotExist());
 
     verify(bookService, never()).create(any());
   }

@@ -15,6 +15,10 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.MismatchedInputException;
 
 @RestControllerAdvice
 @Slf4j
@@ -27,6 +31,13 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(ResourceNotFoundException.class)
   public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
     log.warn("Recurso no encontrado: {}", ex.getMessage());
+    return this.buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+  }
+
+  // Recurso estático no encontrado (404)
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<Map<String, Object>> handleNoResourceFound(NoResourceFoundException ex) {
+    log.warn("Recurso estático no encontrado: {}", ex.getMessage());
     return this.buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
   }
 
@@ -52,13 +63,48 @@ public class GlobalExceptionHandler {
     return this.buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
   }
 
-  // Bad Request (400) - Cuerpo de la petición vacío o inválido
+  // Bad Request (400) - Parámetro con tipo inválido (ej: UUID mal formado en la URL)
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+      MethodArgumentTypeMismatchException ex) {
+    log.warn("Parámetro con tipo inválido: {}", ex.getMessage());
+    Class<?> requiredType = ex.getRequiredType();
+    String typeName = requiredType != null ? requiredType.getSimpleName() : "esperado";
+    String message =
+        "El valor '%s' no es válido para el parámetro '%s' (tipo %s)"
+            .formatted(ex.getValue(), ex.getName(), typeName);
+    return this.buildResponse(HttpStatus.BAD_REQUEST, message);
+  }
+
+  /*
+   * Bad Request (400) - Cuerpo de la petición vacío o inválido.
+   * Si el JSON es correcto pero un campo no se puede convertir a su tipo (ej: UUID mal formado),
+   * se informa el campo con el mismo formato que los errores de validación.
+   */
   @ExceptionHandler(HttpMessageNotReadableException.class)
   public ResponseEntity<Map<String, Object>> handleMalformedJson(
       HttpMessageNotReadableException ex) {
     log.warn("JSON inválido recibido: {}", ex.getMessage());
+    if (ex.getCause() instanceof MismatchedInputException cause && !cause.getPath().isEmpty()) {
+      return this.buildValidationResponse(
+          Map.of(this.buildFieldPath(cause.getPath()), List.of("El formato no es válido")));
+    }
     return this.buildResponse(
         HttpStatus.BAD_REQUEST, "El cuerpo de la petición está vacío o es inválido");
+  }
+
+  // Ejemplo: "authorIds[0]". Los elementos de una lista no tienen nombre, solo índice
+  private String buildFieldPath(List<JacksonException.Reference> path) {
+    StringBuilder fieldPath = new StringBuilder();
+    for (JacksonException.Reference reference : path) {
+      if (reference.getPropertyName() == null) {
+        fieldPath.append('[').append(reference.getIndex()).append(']');
+      } else {
+        if (!fieldPath.isEmpty()) fieldPath.append('.');
+        fieldPath.append(reference.getPropertyName());
+      }
+    }
+    return fieldPath.toString();
   }
 
   /*
