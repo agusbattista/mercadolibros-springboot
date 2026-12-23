@@ -41,7 +41,7 @@ public record BookRequestDTO(
         @Size(max = 255, message = "La editorial no puede superar los 255 caracteres")
         String publisher,
     @NotNull(message = "El género es obligatorio")
-        @Positive(message = "El ID del género debe ser un número positivo")
+        @Positive(message = "El ID del género debe ser mayor a cero")
         Long genreId,
     @NotBlank(message = "La URL de la imagen es obligatoria")
         @URL(message = "La URL de la imagen debe ser válida")
