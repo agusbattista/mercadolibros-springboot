@@ -351,4 +351,26 @@ class GenreControllerTest {
 
     verify(genreService).deleteById(999L);
   }
+
+  @Test
+  void findByName_WhenNameIsMissing_ShouldReturnBadRequest() throws Exception {
+    mockMvc
+        .perform(get(BASE_URL + "/search"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService, never()).findByName(any());
+  }
+
+  @Test
+  void create_WhenContentTypeIsNotSupported_ShouldReturnUnsupportedMediaType() throws Exception {
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.TEXT_PLAIN).content("Fantasía"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.status").value(415))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService, never()).create(any());
+  }
 }

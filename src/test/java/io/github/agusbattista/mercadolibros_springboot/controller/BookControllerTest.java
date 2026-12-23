@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -456,5 +457,15 @@ class BookControllerTest {
         .andExpect(jsonPath("$.status").value(404));
 
     verify(bookService).deleteByUuid(uuid);
+  }
+
+  @Test
+  void request_WhenMethodIsNotSupported_ShouldReturnMethodNotAllowed() throws Exception {
+    mockMvc
+        .perform(patch(BASE_URL))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(header().exists("Allow"))
+        .andExpect(jsonPath("$.status").value(405))
+        .andExpect(jsonPath("$.message").exists());
   }
 }
