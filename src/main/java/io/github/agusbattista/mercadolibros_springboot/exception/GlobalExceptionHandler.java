@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -110,6 +112,29 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<Map<String, Object>> handleResourceInUse(ResourceInUseException ex) {
     log.warn("Recurso en uso: {}", ex.getMessage());
     return this.buildResponse(HttpStatus.CONFLICT, ex.getMessage());
+  }
+
+  /*
+   * Conflicto de unicidad (409) - Dos peticiones simultáneas pueden superar la verificación previa
+   * del service, y la restricción de la base rechaza la segunda.
+   * Las demás violaciones de integridad son errores internos (500).
+   */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(
+      DataIntegrityViolationException ex) {
+    if (this.isUniqueViolation(ex)) {
+      log.warn("Conflicto de unicidad: {}", ex.getMessage());
+      return this.buildResponse(
+          HttpStatus.CONFLICT, "Ya existe un recurso con los mismos datos únicos");
+    }
+    log.error("Violación de integridad de datos:", ex);
+    return this.buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_SERVER_ERROR_MESSAGE);
+  }
+
+  // Es la excepción de Hibernate, distinta de la de Jakarta Validation que usa esta clase
+  private boolean isUniqueViolation(DataIntegrityViolationException ex) {
+    return ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException cause
+        && cause.getKind() == ConstraintKind.UNIQUE;
   }
 
   // Paginación u ordenamiento inválido (400)
