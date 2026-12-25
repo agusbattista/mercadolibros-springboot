@@ -112,6 +112,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return this.buildResponse(HttpStatus.CONFLICT, ex.getMessage());
   }
 
+  // Paginación u ordenamiento inválido (400)
+  @ExceptionHandler(InvalidPageRequestException.class)
+  public ResponseEntity<Map<String, Object>> handleInvalidPageRequest(
+      InvalidPageRequestException ex) {
+    log.warn("Paginación u ordenamiento inválido: {}", ex.getMessage());
+    return this.buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+  }
+
   // Argumentos ilegales (400)
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {

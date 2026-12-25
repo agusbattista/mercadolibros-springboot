@@ -24,6 +24,7 @@ import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.service.BookService;
 import java.math.BigDecimal;
@@ -467,5 +468,19 @@ class BookControllerTest {
         .andExpect(header().exists("Allow"))
         .andExpect(jsonPath("$.status").value(405))
         .andExpect(jsonPath("$.message").exists());
+  }
+
+  @Test
+  void findAll_WhenPageRequestIsInvalid_ShouldReturnBadRequest() throws Exception {
+    when(bookService.findAll(any(Pageable.class)))
+        .thenThrow(new InvalidPageRequestException("Ordenamiento inválido"));
+
+    mockMvc
+        .perform(get(BASE_URL).param("sort", "foo"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService).findAll(any(Pageable.class));
   }
 }

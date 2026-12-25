@@ -12,6 +12,7 @@ import io.github.agusbattista.mercadolibros_springboot.model.Genre;
 import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
+import io.github.agusbattista.mercadolibros_springboot.utils.PageableValidator;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,8 @@ public class BookServiceImpl implements BookService {
   private static final String NOT_FOUND_MESSAGE = " no encontrado";
   private static final String AUTHORS_SORT = "authors";
   private static final String MAIN_AUTHOR_SORT = "mainAuthorName";
+  private static final List<String> ALLOWED_SORT_FIELDS =
+      List.of("title", "isbn", "price", "publisher", AUTHORS_SORT, "genre.name");
   private final BookRepository bookRepository;
   private final BookMapper bookMapper;
   private final GenreRepository genreRepository;
@@ -45,6 +48,7 @@ public class BookServiceImpl implements BookService {
 
   @Override
   public PagedResponse<BookResponseDTO> findAll(Pageable pageable) {
+    PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     return this.toPagedResponse(bookRepository.findAll(this.toEntitySort(pageable)), pageable);
   }
 
@@ -63,6 +67,7 @@ public class BookServiceImpl implements BookService {
   @Override
   public PagedResponse<BookResponseDTO> findBooksByCriteria(
       String title, String authors, String genre, String publisher, Pageable pageable) {
+    PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     String formattedGenre =
         (genre != null && !genre.isBlank()) ? StringFormatter.formatName(genre) : null;
     return this.toPagedResponse(

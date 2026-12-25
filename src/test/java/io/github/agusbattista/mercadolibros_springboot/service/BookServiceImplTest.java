@@ -8,6 +8,7 @@ import io.github.agusbattista.mercadolibros_springboot.dto.BookRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapperImpl;
 import io.github.agusbattista.mercadolibros_springboot.mapper.BookMapper;
@@ -28,6 +29,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -478,5 +481,43 @@ class BookServiceImplTest {
         bookRequest.publisher(),
         bookRequest.genreId(),
         bookRequest.imageUrl());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted", "genre", "authors.fullName", "mainAuthorName"})
+  void findAll_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> bookService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted", "genre", "authors.fullName", "mainAuthorName"})
+  void findBooksByCriteria_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(
+      String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> bookService.findBooksByCriteria(null, null, null, null, pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"title", "isbn", "price", "publisher", "authors", "genre.name"})
+  void findAll_WhenSortFieldIsAllowed_ShouldQueryRepository(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+    when(bookRepository.findAll(any(Pageable.class))).thenReturn(Page.empty(pageable));
+
+    bookService.findAll(pageable);
+
+    verify(bookRepository).findAll(any(Pageable.class));
   }
 }

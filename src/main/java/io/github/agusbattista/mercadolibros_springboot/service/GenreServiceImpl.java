@@ -10,7 +10,9 @@ import io.github.agusbattista.mercadolibros_springboot.mapper.GenreMapper;
 import io.github.agusbattista.mercadolibros_springboot.model.Genre;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
+import io.github.agusbattista.mercadolibros_springboot.utils.PageableValidator;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -24,12 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GenreServiceImpl implements GenreService {
 
+  private static final List<String> ALLOWED_SORT_FIELDS = List.of("name", "code");
   private final GenreRepository genreRepository;
   private final BookRepository bookRepository;
   private final GenreMapper genreMapper;
 
   @Override
   public PagedResponse<GenreResponseDTO> findAll(Pageable pageable) {
+    PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     return this.toPagedResponse(genreRepository.findAll(pageable));
   }
 

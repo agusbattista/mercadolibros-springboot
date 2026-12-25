@@ -9,7 +9,9 @@ import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapper;
 import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
+import io.github.agusbattista.mercadolibros_springboot.utils.PageableValidator;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,12 +26,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuthorServiceImpl implements AuthorService {
 
+  private static final List<String> ALLOWED_SORT_FIELDS = List.of("fullName");
   private final AuthorRepository authorRepository;
   private final BookRepository bookRepository;
   private final AuthorMapper authorMapper;
 
   @Override
   public PagedResponse<AuthorResponseDTO> findAll(Pageable pageable) {
+    PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     return this.toPagedResponse(authorRepository.findAll(pageable));
   }
 
@@ -45,6 +49,7 @@ public class AuthorServiceImpl implements AuthorService {
     if (name.isBlank()) {
       return this.findAll(pageable);
     }
+    PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     String formattedName = StringFormatter.formatName(name);
     return this.toPagedResponse(
         authorRepository.findByFullNameContainingIgnoreCase(formattedName, pageable));

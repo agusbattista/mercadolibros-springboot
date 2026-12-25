@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.AuthorResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceInUseException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapper;
@@ -23,12 +25,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class AuthorServiceImplTest {
@@ -315,5 +320,42 @@ class AuthorServiceImplTest {
     assertThat(author.isDeleted()).isFalse();
     verify(authorRepository).findByUuidIncludingDeleted(uuid1.toString());
     verify(authorRepository, never()).save(any(Author.class));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted"})
+  void findAll_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> authorService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(authorRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted"})
+  void findByName_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> authorService.findByName("Gabriel", pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(authorRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"fullName"})
+  void findAll_WhenSortFieldIsAllowed_ShouldQueryRepository(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+    when(authorRepository.findAll(any(Pageable.class))).thenReturn(Page.empty(pageable));
+
+    authorService.findAll(pageable);
+
+    verify(authorRepository).findAll(any(Pageable.class));
   }
 }

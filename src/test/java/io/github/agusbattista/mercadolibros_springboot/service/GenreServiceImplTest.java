@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceInUseException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.GenreMapper;
@@ -20,8 +22,14 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 @ExtendWith(MockitoExtension.class)
 class GenreServiceImplTest {
@@ -309,5 +317,29 @@ class GenreServiceImplTest {
     verify(genreRepository).findById(id);
     verify(genreRepository).findByCodeIncludingDeleted("CIENCIA_FICCION");
     verify(genreRepository, never()).save(any(Genre.class));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted"})
+  void findAll_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> genreService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(genreRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"name", "code"})
+  void findAll_WhenSortFieldIsAllowed_ShouldQueryRepository(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+    when(genreRepository.findAll(any(Pageable.class))).thenReturn(Page.empty(pageable));
+
+    genreService.findAll(pageable);
+
+    verify(genreRepository).findAll(any(Pageable.class));
   }
 }
