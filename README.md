@@ -161,15 +161,30 @@ Todos los endpoints que devuelven listas (`GET /api/books`, `GET /api/books/sear
 #### Parámetros de paginación
 
 - `page` - Número de página (comenzando desde 0). Por defecto: 0
-- `size` - Cantidad de elementos por página. Por defecto: 5
+- `size` - Cantidad de elementos por página. Por defecto: 5. Máximo: 50 (si se pide más, se devuelven 50)
+
+> [!NOTE]
+> Si `page` o `size` no son números válidos, se usa su valor por defecto.
+>
+> Una página posterior a la última devuelve una lista vacía. Si además es demasiado grande para la base de datos, la API responde `400`.
 
 #### Parámetros de ordenamiento
 
-- `sort` - Campo y dirección de ordenamiento en formato `campo,direccion`. Por defecto: sin ordenación
-  - Dirección puede ser `asc` (ascendente) o `desc` (descendente)
+- `sort` - Campo y dirección de ordenamiento en formato `campo,direccion`
+  - Dirección puede ser `asc` (ascendente) o `desc` (descendente). Por defecto: `asc`
   - Se pueden aplicar múltiples ordenamientos agregando múltiples parámetros `sort`
-  - Se puede utilizar cualquiera de los campos de un libro para el ordenamiento. Por defecto es ascendente
-  - `sort=authors` ordena por el nombre del autor principal (el primero de la lista)
+
+Los campos permitidos dependen del recurso. Cualquier otro devuelve un error `400`:
+
+| Recurso | Campos permitidos |
+|---|---|
+| Libros | `title`, `isbn`, `price`, `publisher`, `authors`, `genre.name` |
+| Autores | `fullName` |
+| Géneros | `name`, `code` |
+
+`sort=authors` ordena por el nombre del autor principal (el primero de la lista).
+
+Los empates se resuelven por orden de creación. Si no se envía `sort`, ese es también el orden de la lista. Así, los elementos no se repiten ni se omiten al pasar de página.
 
 #### Ejemplos de uso
 
@@ -203,6 +218,42 @@ Se implementaron identificadores únicos universales (UUID) para exponer los rec
 En el caso de los géneros, se utiliza un ID autoincremental por dos motivos:
 1. **Simplicidad:** dado que los géneros son una cantidad limitada y no se espera que sean expuestos públicamente, el uso de un ID autoincremental es más sencillo de implementar y manejar.
 2. **Aprendizaje:** fue útil como ejercicio de implementación técnica en Spring Boot, permitiendo contrastarla con la implementación de UUIDs en los libros detallada anteriormente.
+
+### Manejo de errores
+
+Los errores se devuelven en formato JSON, con el código de estado HTTP correspondiente:
+
+```JSON
+{
+  "timestamp": "2026-12-25T19:28:14.409951",
+  "status": 400,
+  "error": "Bad Request",
+  "message": "No se puede ordenar por el campo 'foo'. Campos permitidos: name, code"
+}
+```
+
+Si fallan las validaciones de los datos enviados, se agrega `errors` con los mensajes de cada campo:
+
+```JSON
+{
+  "timestamp": "2026-12-25T19:28:14.447449",
+  "status": 400,
+  "error": "Validation error",
+  "message": "La validación de datos falló",
+  "errors": {
+    "name": ["El nombre del género es obligatorio"]
+  }
+}
+```
+
+| Código | Cuándo ocurre |
+|---|---|
+| `400 Bad Request` | Datos o JSON inválidos, un parámetro obligatorio ausente o con formato incorrecto, un campo de ordenamiento no permitido o una página fuera de rango |
+| `404 Not Found` | El recurso o la ruta no existen, o se envía un libro con un género o un autor inexistente |
+| `405 Method Not Allowed` | El método HTTP no está disponible en esa ruta. El header `Allow` indica cuáles sí |
+| `409 Conflict` | Ya existe un libro con ese ISBN o un género con ese nombre, o se intenta eliminar un género o un autor con libros asociados |
+| `415 Unsupported Media Type` | Falta el header `Content-Type: application/json` o tiene otro valor |
+| `500 Internal Server Error` | Error interno inesperado. El detalle queda en los logs de la aplicación |
 
 ### Formato de un libro (ejemplo)
 
