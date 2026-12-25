@@ -73,8 +73,9 @@ class AuthorServiceImplTest {
   @Test
   void findAll_ShouldReturnPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Author> authorPage = new PageImpl<>(List.of(author, author2), pageable, 2);
-    when(authorRepository.findAll(pageable)).thenReturn(authorPage);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Author> authorPage = new PageImpl<>(List.of(author, author2), pageableWithId, 2);
+    when(authorRepository.findAll(pageableWithId)).thenReturn(authorPage);
 
     PagedResponse<AuthorResponseDTO> result = authorService.findAll(pageable);
 
@@ -83,21 +84,22 @@ class AuthorServiceImplTest {
     assertThat(result.content().getFirst().uuid()).isEqualTo(uuid1);
     assertThat(result.totalElements()).isEqualTo(2);
     assertThat(result.totalPages()).isEqualTo(1);
-    verify(authorRepository).findAll(pageable);
+    verify(authorRepository).findAll(pageableWithId);
   }
 
   @Test
   void findAll_Paged_WhenEmpty_ShouldReturnEmptyPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Author> emptyPage = Page.empty(pageable);
-    when(authorRepository.findAll(pageable)).thenReturn(emptyPage);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Author> emptyPage = Page.empty(pageableWithId);
+    when(authorRepository.findAll(pageableWithId)).thenReturn(emptyPage);
 
     PagedResponse<AuthorResponseDTO> result = authorService.findAll(pageable);
 
     assertThat(result.content()).isEmpty();
     assertThat(result.totalElements()).isZero();
     assertThat(result.totalPages()).isZero();
-    verify(authorRepository).findAll(pageable);
+    verify(authorRepository).findAll(pageableWithId);
   }
 
   @Test
@@ -138,30 +140,32 @@ class AuthorServiceImplTest {
   void findByName_WhenNameExists_ShouldReturnPagedResponse() {
     String name = " GarcíA  márquez ";
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Author> authorPage = new PageImpl<>(List.of(author), pageable, 1);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Author> authorPage = new PageImpl<>(List.of(author), pageableWithId, 1);
 
-    when(authorRepository.findByFullNameContainingIgnoreCase("García Márquez", pageable))
+    when(authorRepository.findByFullNameContainingIgnoreCase("García Márquez", pageableWithId))
         .thenReturn(authorPage);
 
     PagedResponse<AuthorResponseDTO> result = authorService.findByName(name, pageable);
 
     assertThat(result.content()).hasSize(1);
     assertThat(result.content().getFirst().uuid()).isEqualTo(uuid1);
-    verify(authorRepository).findByFullNameContainingIgnoreCase("García Márquez", pageable);
+    verify(authorRepository).findByFullNameContainingIgnoreCase("García Márquez", pageableWithId);
   }
 
   @Test
   void findByName_WhenNameIsEmpty_ShouldReturnPagedResponse() {
     String name = "  ";
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Author> authorPage = new PageImpl<>(List.of(author, author2), pageable, 2);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Author> authorPage = new PageImpl<>(List.of(author, author2), pageableWithId, 2);
 
-    when(authorRepository.findAll(pageable)).thenReturn(authorPage);
+    when(authorRepository.findAll(pageableWithId)).thenReturn(authorPage);
 
     PagedResponse<AuthorResponseDTO> result = authorService.findByName(name, pageable);
 
     assertThat(result.content()).hasSize(2);
-    verify(authorRepository).findAll(pageable);
+    verify(authorRepository).findAll(pageableWithId);
     verify(authorRepository, never()).findByFullNameContainingIgnoreCase(any(), any());
   }
 
@@ -358,6 +362,31 @@ class AuthorServiceImplTest {
     authorService.findAll(pageable);
 
     verify(authorRepository).findAll(any(Pageable.class));
+  }
+
+  @Test
+  void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(authorRepository.findAll(pageableWithId)).thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<AuthorResponseDTO> response = authorService.findAll(pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(authorRepository).findAll(pageableWithId);
+  }
+
+  @Test
+  void findByName_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(authorRepository.findByFullNameContainingIgnoreCase("Gabriel", pageableWithId))
+        .thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<AuthorResponseDTO> response = authorService.findByName("Gabriel", pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(authorRepository).findByFullNameContainingIgnoreCase("Gabriel", pageableWithId);
   }
 
   @Test

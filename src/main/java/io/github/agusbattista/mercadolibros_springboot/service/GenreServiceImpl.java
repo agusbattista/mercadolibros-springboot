@@ -11,12 +11,14 @@ import io.github.agusbattista.mercadolibros_springboot.model.Genre;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.GenreRepository;
 import io.github.agusbattista.mercadolibros_springboot.utils.PageableValidator;
+import io.github.agusbattista.mercadolibros_springboot.utils.SortTieBreaker;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +36,8 @@ public class GenreServiceImpl implements GenreService {
   @Override
   public PagedResponse<GenreResponseDTO> findAll(Pageable pageable) {
     PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
-    return this.toPagedResponse(genreRepository.findAll(pageable));
+    Pageable pageableWithId = SortTieBreaker.addId(pageable);
+    return this.toPagedResponse(genreRepository.findAll(pageableWithId), pageable);
   }
 
   @Override
@@ -156,7 +159,10 @@ public class GenreServiceImpl implements GenreService {
     return "Género con ID: " + id + " no encontrado";
   }
 
-  private PagedResponse<GenreResponseDTO> toPagedResponse(Page<Genre> genrePage) {
-    return PagedResponse.from(genrePage.map(genreMapper::toResponse));
+  private PagedResponse<GenreResponseDTO> toPagedResponse(
+      Page<Genre> genrePage, Pageable pageable) {
+    List<GenreResponseDTO> content =
+        genrePage.getContent().stream().map(genreMapper::toResponse).toList();
+    return PagedResponse.from(new PageImpl<>(content, pageable, genrePage.getTotalElements()));
   }
 }

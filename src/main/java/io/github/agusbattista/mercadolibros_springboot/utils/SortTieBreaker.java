@@ -5,8 +5,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 /*
- * Agrega el ID como último criterio de un ordenamiento. Sin un criterio único, los elementos que
- * empatan pueden cambiar de orden entre consultas y repetirse u omitirse al pasar de página.
+ * Agrega el ID como último criterio de ordenamiento, o como único criterio si no se pidió ninguno.
+ * Sin un criterio único, los elementos pueden cambiar de orden entre consultas y repetirse u
+ * omitirse al pasar de página.
  */
 public class SortTieBreaker {
 
@@ -15,7 +16,7 @@ public class SortTieBreaker {
   private SortTieBreaker() {}
 
   public static Pageable addId(Pageable pageable) {
-    if (pageable.isUnpaged() || pageable.getSort().isUnsorted()) {
+    if (pageable.isUnpaged()) {
       return pageable;
     }
     return PageRequest.of(

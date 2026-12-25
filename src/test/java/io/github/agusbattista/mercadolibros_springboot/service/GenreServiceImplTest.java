@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreResponseDTO;
+import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
 import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceInUseException;
@@ -317,6 +318,31 @@ class GenreServiceImplTest {
     verify(genreRepository).findById(id);
     verify(genreRepository).findByCodeIncludingDeleted("CIENCIA_FICCION");
     verify(genreRepository, never()).save(any(Genre.class));
+  }
+
+  @Test
+  void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(genreRepository.findAll(pageableWithId)).thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<GenreResponseDTO> response = genreService.findAll(pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(genreRepository).findAll(pageableWithId);
+  }
+
+  @Test
+  void findAll_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("name")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id")));
+    when(genreRepository.findAll(withTieBreaker)).thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<GenreResponseDTO> response = genreService.findAll(requested);
+
+    assertThat(response.sort()).containsExactly(entry("name", "DESC"));
+    verify(genreRepository).findAll(withTieBreaker);
   }
 
   @ParameterizedTest

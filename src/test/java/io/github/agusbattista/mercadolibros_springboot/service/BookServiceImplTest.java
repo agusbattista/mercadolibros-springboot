@@ -378,10 +378,11 @@ class BookServiceImplTest {
   @Test
   void findAll_Paged_ShouldReturnPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
     Book book = bookMapper.toEntity(bookRequest);
     book.setGenre(genre);
-    Page<Book> booksPage = new PageImpl<>(List.of(book), pageable, 1);
-    when(bookRepository.findAll(pageable)).thenReturn(booksPage);
+    Page<Book> booksPage = new PageImpl<>(List.of(book), pageableWithId, 1);
+    when(bookRepository.findAll(pageableWithId)).thenReturn(booksPage);
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
 
@@ -392,17 +393,18 @@ class BookServiceImplTest {
     assertThat(response.page()).isZero();
     assertThat(response.totalElements()).isEqualTo(1);
     assertThat(response.totalPages()).isEqualTo(1);
-    verify(bookRepository).findAll(pageable);
+    verify(bookRepository).findAll(pageableWithId);
   }
 
   @Test
   void findBooksByCriteria_Paged_ShouldReturnPagedResponse() {
     String title = "Hielo";
     Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
     Book book = bookMapper.toEntity(bookRequest);
     book.setGenre(genre);
-    Page<Book> booksPage = new PageImpl<>(List.of(book), pageable, 1);
-    when(bookRepository.findBooksByCriteria(title, null, null, null, pageable))
+    Page<Book> booksPage = new PageImpl<>(List.of(book), pageableWithId, 1);
+    when(bookRepository.findBooksByCriteria(title, null, null, null, pageableWithId))
         .thenReturn(booksPage);
 
     PagedResponse<BookResponseDTO> response =
@@ -415,7 +417,7 @@ class BookServiceImplTest {
     assertThat(response.totalPages()).isEqualTo(1);
     assertThat(response.content().getFirst().title()).isEqualTo(bookRequest.title());
     assertThat(response.content().getFirst().genre().id()).isEqualTo(bookRequest.genreId());
-    verify(bookRepository).findBooksByCriteria(title, null, null, null, pageable);
+    verify(bookRepository).findBooksByCriteria(title, null, null, null, pageableWithId);
   }
 
   @Test
@@ -453,6 +455,32 @@ class BookServiceImplTest {
   }
 
   @Test
+  void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findAll(pageableWithId)).thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(bookRepository).findAll(pageableWithId);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findBooksByCriteria("Dune", null, null, null, pageableWithId))
+        .thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria("Dune", null, null, null, pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(bookRepository).findBooksByCriteria("Dune", null, null, null, pageableWithId);
+  }
+
+  @Test
   void findAll_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
     Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price")));
     Pageable withTieBreaker =
@@ -483,15 +511,16 @@ class BookServiceImplTest {
   @Test
   void findAll_Paged_WhenEmpty_ShouldReturnEmptyPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Book> emptyPage = Page.empty(pageable);
-    when(bookRepository.findAll(pageable)).thenReturn(emptyPage);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Book> emptyPage = Page.empty(pageableWithId);
+    when(bookRepository.findAll(pageableWithId)).thenReturn(emptyPage);
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
 
     assertThat(response.content()).isEmpty();
     assertThat(response.totalElements()).isZero();
     assertThat(response.totalPages()).isZero();
-    verify(bookRepository).findAll(pageable);
+    verify(bookRepository).findAll(pageableWithId);
   }
 
   private Author createAuthor(Long id, String fullName) {
