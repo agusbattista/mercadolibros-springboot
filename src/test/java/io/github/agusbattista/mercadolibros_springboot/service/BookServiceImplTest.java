@@ -423,7 +423,11 @@ class BookServiceImplTest {
     Pageable requested =
         PageRequest.of(1, 5, Sort.by(Sort.Order.desc("authors"), Sort.Order.asc("price")));
     Pageable translated =
-        PageRequest.of(1, 5, Sort.by(Sort.Order.desc("mainAuthorName"), Sort.Order.asc("price")));
+        PageRequest.of(
+            1,
+            5,
+            Sort.by(
+                Sort.Order.desc("mainAuthorName"), Sort.Order.asc("price"), Sort.Order.asc("id")));
     when(bookRepository.findAll(translated)).thenReturn(Page.empty(translated));
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(requested);
@@ -437,7 +441,7 @@ class BookServiceImplTest {
   void findBooksByCriteria_SortedByAuthors_ShouldFilterByAuthorsAndSortByMainAuthor() {
     String authors = "Martin";
     Pageable requested = PageRequest.of(0, 5, Sort.by("authors"));
-    Pageable translated = PageRequest.of(0, 5, Sort.by("mainAuthorName"));
+    Pageable translated = PageRequest.of(0, 5, Sort.by("mainAuthorName", "id"));
     when(bookRepository.findBooksByCriteria(null, authors, null, null, translated))
         .thenReturn(Page.empty(translated));
 
@@ -446,6 +450,34 @@ class BookServiceImplTest {
 
     assertThat(response.sort()).containsExactly(entry("authors", "ASC"));
     verify(bookRepository).findBooksByCriteria(null, authors, null, null, translated);
+  }
+
+  @Test
+  void findAll_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id")));
+    when(bookRepository.findAll(withTieBreaker)).thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<BookResponseDTO> response = bookService.findAll(requested);
+
+    assertThat(response.sort()).containsExactly(entry("price", "DESC"));
+    verify(bookRepository).findAll(withTieBreaker);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id")));
+    when(bookRepository.findBooksByCriteria("Dune", null, null, null, withTieBreaker))
+        .thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria("Dune", null, null, null, requested);
+
+    assertThat(response.sort()).containsExactly(entry("price", "DESC"));
+    verify(bookRepository).findBooksByCriteria("Dune", null, null, null, withTieBreaker);
   }
 
   @Test

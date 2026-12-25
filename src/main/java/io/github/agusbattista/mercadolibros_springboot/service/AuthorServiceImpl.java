@@ -10,6 +10,7 @@ import io.github.agusbattista.mercadolibros_springboot.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.utils.PageableValidator;
+import io.github.agusbattista.mercadolibros_springboot.utils.SortTieBreaker;
 import io.github.agusbattista.mercadolibros_springboot.utils.StringFormatter;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +36,8 @@ public class AuthorServiceImpl implements AuthorService {
   @Override
   public PagedResponse<AuthorResponseDTO> findAll(Pageable pageable) {
     PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
-    return this.toPagedResponse(authorRepository.findAll(pageable));
+    Pageable pageableWithId = SortTieBreaker.addId(pageable);
+    return this.toPagedResponse(authorRepository.findAll(pageableWithId), pageable);
   }
 
   @Override
@@ -51,8 +54,10 @@ public class AuthorServiceImpl implements AuthorService {
     }
     PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     String formattedName = StringFormatter.formatName(name);
+    Pageable pageableWithId = SortTieBreaker.addId(pageable);
     return this.toPagedResponse(
-        authorRepository.findByFullNameContainingIgnoreCase(formattedName, pageable));
+        authorRepository.findByFullNameContainingIgnoreCase(formattedName, pageableWithId),
+        pageable);
   }
 
   @Transactional
@@ -106,8 +111,11 @@ public class AuthorServiceImpl implements AuthorService {
     return authorMapper.toResponse(authorRepository.save(author));
   }
 
-  private PagedResponse<AuthorResponseDTO> toPagedResponse(Page<Author> authorPage) {
-    return PagedResponse.from(authorPage.map(authorMapper::toResponse));
+  private PagedResponse<AuthorResponseDTO> toPagedResponse(
+      Page<Author> authorPage, Pageable pageable) {
+    List<AuthorResponseDTO> content =
+        authorPage.getContent().stream().map(authorMapper::toResponse).toList();
+    return PagedResponse.from(new PageImpl<>(content, pageable, authorPage.getTotalElements()));
   }
 
   private Author getAuthorByUuidOrThrow(UUID uuid, String errorMessagePrefix) {
@@ -126,7 +134,8 @@ public class AuthorServiceImpl implements AuthorService {
       throw new ResourceInUseException(
           "No se puede eliminar el autor: "
               + author.getFullName()
-              + " porque existen libros asociados a él en el catálogo actual o en el registro histórico");
+              + " porque existen libros asociados a él en el catálogo actual o en el registro"
+              + " histórico");
     }
   }
 

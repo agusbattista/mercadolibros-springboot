@@ -2,6 +2,7 @@ package io.github.agusbattista.mercadolibros_springboot.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -357,5 +358,32 @@ class AuthorServiceImplTest {
     authorService.findAll(pageable);
 
     verify(authorRepository).findAll(any(Pageable.class));
+  }
+
+  @Test
+  void findAll_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("fullName")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("fullName"), Sort.Order.asc("id")));
+    when(authorRepository.findAll(withTieBreaker)).thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<AuthorResponseDTO> result = authorService.findAll(requested);
+
+    assertThat(result.sort()).containsExactly(entry("fullName", "DESC"));
+    verify(authorRepository).findAll(withTieBreaker);
+  }
+
+  @Test
+  void findByName_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("fullName")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("fullName"), Sort.Order.asc("id")));
+    when(authorRepository.findByFullNameContainingIgnoreCase("Gabriel", withTieBreaker))
+        .thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<AuthorResponseDTO> result = authorService.findByName("Gabriel", requested);
+
+    assertThat(result.sort()).containsExactly(entry("fullName", "DESC"));
+    verify(authorRepository).findByFullNameContainingIgnoreCase("Gabriel", withTieBreaker);
   }
 }
