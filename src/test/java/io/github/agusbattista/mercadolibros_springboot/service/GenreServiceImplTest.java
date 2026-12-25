@@ -321,6 +321,18 @@ class GenreServiceImplTest {
   }
 
   @Test
+  void findAll_WhenPageIsOutOfRange_ShouldThrowInvalidPageRequestException() {
+    Pageable pageable = PageRequest.of(Integer.MAX_VALUE, 50);
+
+    assertThatThrownBy(() -> genreService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(genreRepository);
+  }
+
+  @Test
   void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
     Pageable pageable = PageRequest.of(0, 5);
     Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));

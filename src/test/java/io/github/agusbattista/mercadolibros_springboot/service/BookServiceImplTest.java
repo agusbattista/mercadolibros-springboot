@@ -455,6 +455,30 @@ class BookServiceImplTest {
   }
 
   @Test
+  void findAll_WhenPageIsOutOfRange_ShouldThrowInvalidPageRequestException() {
+    Pageable pageable = PageRequest.of(Integer.MAX_VALUE, 50);
+
+    assertThatThrownBy(() -> bookService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenPageIsOutOfRange_ShouldThrowInvalidPageRequestException() {
+    Pageable pageable = PageRequest.of(Integer.MAX_VALUE, 50);
+
+    assertThatThrownBy(() -> bookService.findBooksByCriteria(null, null, null, null, pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
   void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
     Pageable pageable = PageRequest.of(0, 5);
     Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
