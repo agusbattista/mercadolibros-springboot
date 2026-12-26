@@ -80,7 +80,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     log.warn("Content-Type no soportado: {}", ex.getMessage());
     return super.handleExceptionInternal(
         ex,
-        this.buildBody(status, "El Content-Type de la petición está ausente o no es soportado"),
+        this.buildBody(status, "El Content-Type de la petición está ausente o no está soportado"),
         headers,
         status,
         request);
