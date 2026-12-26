@@ -45,6 +45,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(BookController.class)
@@ -462,6 +463,17 @@ class BookControllerTest {
         .andExpect(jsonPath("$.status").value(404));
 
     verify(bookService).deleteByUuid(uuid);
+  }
+
+  @Test
+  void request_WhenRouteDoesNotExist_ShouldReturnNotFound() throws Exception {
+    mockMvc
+        .perform(get("/api/unknown"))
+        .andExpect(status().isNotFound())
+        .andExpect(result ->
+            assertInstanceOf(NoResourceFoundException.class, result.getResolvedException()))
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").exists());
   }
 
   @Test

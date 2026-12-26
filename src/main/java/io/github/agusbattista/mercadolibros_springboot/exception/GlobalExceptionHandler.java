@@ -48,13 +48,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return this.buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
   }
 
-  // Recurso estático no encontrado (404)
+  // Ruta inexistente (404). Sin un controller que coincida, Spring la busca como recurso estático
   @Override
   protected ResponseEntity<Object> handleNoResourceFoundException(
       NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-    log.warn("Recurso estático no encontrado: {}", ex.getMessage());
+    log.warn("Ruta no encontrada: {}", ex.getMessage());
     return super.handleExceptionInternal(
-        ex, this.buildBody(status, ex.getMessage()), headers, status, request);
+        ex, this.buildBody(status, "La ruta solicitada no existe"), headers, status, request);
   }
 
   // Método HTTP no soportado (405). Los headers incluyen "Allow" con los métodos permitidos
