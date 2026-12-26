@@ -21,13 +21,17 @@ import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.service.GenreService;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -350,5 +354,64 @@ class GenreControllerTest {
         .andExpect(jsonPath("$.status").value(404));
 
     verify(genreService).deleteById(999L);
+  }
+
+  @Test
+  void findByName_WhenNameIsMissing_ShouldReturnBadRequest() throws Exception {
+    mockMvc
+        .perform(get(BASE_URL + "/search"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService, never()).findByName(any());
+  }
+
+  @Test
+  void create_WhenContentTypeIsNotSupported_ShouldReturnUnsupportedMediaType() throws Exception {
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.TEXT_PLAIN).content("Fantasía"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.status").value(415))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenUniqueConstraintIsViolated_ShouldReturnConflict() throws Exception {
+    String requestBody = objectMapper.writeValueAsString(genreRequest);
+    when(genreService.create(any(GenreRequestDTO.class)))
+        .thenThrow(this.createIntegrityViolation(ConstraintKind.UNIQUE));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value(409))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService).create(any(GenreRequestDTO.class));
+  }
+
+  @Test
+  void create_WhenOtherConstraintIsViolated_ShouldReturnInternalServerError() throws Exception {
+    String requestBody = objectMapper.writeValueAsString(genreRequest);
+    when(genreService.create(any(GenreRequestDTO.class)))
+        .thenThrow(this.createIntegrityViolation(ConstraintKind.NOT_NULL));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.status").value(500))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(genreService).create(any(GenreRequestDTO.class));
+  }
+
+  private DataIntegrityViolationException createIntegrityViolation(ConstraintKind kind) {
+    return new DataIntegrityViolationException(
+        "Error de integridad",
+        new ConstraintViolationException(
+            "Restricción violada", new SQLException(), kind, "restriccion"));
   }
 }

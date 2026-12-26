@@ -8,6 +8,7 @@ import io.github.agusbattista.mercadolibros_springboot.dto.BookRequestDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.mapper.AuthorMapperImpl;
 import io.github.agusbattista.mercadolibros_springboot.mapper.BookMapper;
@@ -28,6 +29,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -375,10 +378,11 @@ class BookServiceImplTest {
   @Test
   void findAll_Paged_ShouldReturnPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
     Book book = bookMapper.toEntity(bookRequest);
     book.setGenre(genre);
-    Page<Book> booksPage = new PageImpl<>(List.of(book), pageable, 1);
-    when(bookRepository.findAll(pageable)).thenReturn(booksPage);
+    Page<Book> booksPage = new PageImpl<>(List.of(book), pageableWithId, 1);
+    when(bookRepository.findAll(pageableWithId)).thenReturn(booksPage);
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
 
@@ -389,17 +393,18 @@ class BookServiceImplTest {
     assertThat(response.page()).isZero();
     assertThat(response.totalElements()).isEqualTo(1);
     assertThat(response.totalPages()).isEqualTo(1);
-    verify(bookRepository).findAll(pageable);
+    verify(bookRepository).findAll(pageableWithId);
   }
 
   @Test
   void findBooksByCriteria_Paged_ShouldReturnPagedResponse() {
     String title = "Hielo";
     Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
     Book book = bookMapper.toEntity(bookRequest);
     book.setGenre(genre);
-    Page<Book> booksPage = new PageImpl<>(List.of(book), pageable, 1);
-    when(bookRepository.findBooksByCriteria(title, null, null, null, pageable))
+    Page<Book> booksPage = new PageImpl<>(List.of(book), pageableWithId, 1);
+    when(bookRepository.findBooksByCriteria(title, null, null, null, pageableWithId))
         .thenReturn(booksPage);
 
     PagedResponse<BookResponseDTO> response =
@@ -412,7 +417,7 @@ class BookServiceImplTest {
     assertThat(response.totalPages()).isEqualTo(1);
     assertThat(response.content().getFirst().title()).isEqualTo(bookRequest.title());
     assertThat(response.content().getFirst().genre().id()).isEqualTo(bookRequest.genreId());
-    verify(bookRepository).findBooksByCriteria(title, null, null, null, pageable);
+    verify(bookRepository).findBooksByCriteria(title, null, null, null, pageableWithId);
   }
 
   @Test
@@ -420,7 +425,11 @@ class BookServiceImplTest {
     Pageable requested =
         PageRequest.of(1, 5, Sort.by(Sort.Order.desc("authors"), Sort.Order.asc("price")));
     Pageable translated =
-        PageRequest.of(1, 5, Sort.by(Sort.Order.desc("mainAuthorName"), Sort.Order.asc("price")));
+        PageRequest.of(
+            1,
+            5,
+            Sort.by(
+                Sort.Order.desc("mainAuthorName"), Sort.Order.asc("price"), Sort.Order.asc("id")));
     when(bookRepository.findAll(translated)).thenReturn(Page.empty(translated));
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(requested);
@@ -434,7 +443,7 @@ class BookServiceImplTest {
   void findBooksByCriteria_SortedByAuthors_ShouldFilterByAuthorsAndSortByMainAuthor() {
     String authors = "Martin";
     Pageable requested = PageRequest.of(0, 5, Sort.by("authors"));
-    Pageable translated = PageRequest.of(0, 5, Sort.by("mainAuthorName"));
+    Pageable translated = PageRequest.of(0, 5, Sort.by("mainAuthorName", "id"));
     when(bookRepository.findBooksByCriteria(null, authors, null, null, translated))
         .thenReturn(Page.empty(translated));
 
@@ -446,17 +455,96 @@ class BookServiceImplTest {
   }
 
   @Test
+  void findAll_WhenPageIsOutOfRange_ShouldThrowInvalidPageRequestException() {
+    Pageable pageable = PageRequest.of(Integer.MAX_VALUE, 50);
+
+    assertThatThrownBy(() -> bookService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenPageIsOutOfRange_ShouldThrowInvalidPageRequestException() {
+    Pageable pageable = PageRequest.of(Integer.MAX_VALUE, 50);
+
+    assertThatThrownBy(() -> bookService.findBooksByCriteria(null, null, null, null, pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @Test
+  void findAll_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findAll(pageableWithId)).thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(bookRepository).findAll(pageableWithId);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenUnsorted_ShouldSortByIdAndReportNoSort() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findBooksByCriteria("Dune", null, null, null, pageableWithId))
+        .thenReturn(Page.empty(pageableWithId));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria("Dune", null, null, null, pageable);
+
+    assertThat(response.sort()).containsExactly(entry("sorted", "NONE"));
+    verify(bookRepository).findBooksByCriteria("Dune", null, null, null, pageableWithId);
+  }
+
+  @Test
+  void findAll_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id")));
+    when(bookRepository.findAll(withTieBreaker)).thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<BookResponseDTO> response = bookService.findAll(requested);
+
+    assertThat(response.sort()).containsExactly(entry("price", "DESC"));
+    verify(bookRepository).findAll(withTieBreaker);
+  }
+
+  @Test
+  void findBooksByCriteria_WhenSorted_ShouldBreakTiesByIdAndReportRequestedSort() {
+    Pageable requested = PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price")));
+    Pageable withTieBreaker =
+        PageRequest.of(0, 5, Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id")));
+    when(bookRepository.findBooksByCriteria("Dune", null, null, null, withTieBreaker))
+        .thenReturn(Page.empty(withTieBreaker));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria("Dune", null, null, null, requested);
+
+    assertThat(response.sort()).containsExactly(entry("price", "DESC"));
+    verify(bookRepository).findBooksByCriteria("Dune", null, null, null, withTieBreaker);
+  }
+
+  @Test
   void findAll_Paged_WhenEmpty_ShouldReturnEmptyPagedResponse() {
     Pageable pageable = PageRequest.of(0, 10);
-    Page<Book> emptyPage = Page.empty(pageable);
-    when(bookRepository.findAll(pageable)).thenReturn(emptyPage);
+    Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
+    Page<Book> emptyPage = Page.empty(pageableWithId);
+    when(bookRepository.findAll(pageableWithId)).thenReturn(emptyPage);
 
     PagedResponse<BookResponseDTO> response = bookService.findAll(pageable);
 
     assertThat(response.content()).isEmpty();
     assertThat(response.totalElements()).isZero();
     assertThat(response.totalPages()).isZero();
-    verify(bookRepository).findAll(pageable);
+    verify(bookRepository).findAll(pageableWithId);
   }
 
   private Author createAuthor(Long id, String fullName) {
@@ -478,5 +566,43 @@ class BookServiceImplTest {
         bookRequest.publisher(),
         bookRequest.genreId(),
         bookRequest.imageUrl());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted", "genre", "authors.fullName", "mainAuthorName"})
+  void findAll_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> bookService.findAll(pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"foo", "id", "deleted", "genre", "authors.fullName", "mainAuthorName"})
+  void findBooksByCriteria_WhenSortFieldIsNotAllowed_ShouldThrowInvalidPageRequestException(
+      String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+
+    assertThatThrownBy(() -> bookService.findBooksByCriteria(null, null, null, null, pageable))
+        .isInstanceOf(InvalidPageRequestException.class)
+        .message()
+        .isNotBlank();
+
+    verifyNoInteractions(bookRepository);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"title", "isbn", "price", "publisher", "authors", "genre.name"})
+  void findAll_WhenSortFieldIsAllowed_ShouldQueryRepository(String field) {
+    Pageable pageable = PageRequest.of(0, 5, Sort.by(field));
+    when(bookRepository.findAll(any(Pageable.class))).thenReturn(Page.empty(pageable));
+
+    bookService.findAll(pageable);
+
+    verify(bookRepository).findAll(any(Pageable.class));
   }
 }

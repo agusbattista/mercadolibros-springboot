@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -23,22 +24,28 @@ import io.github.agusbattista.mercadolibros_springboot.dto.BookResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.GenreResponseDTO;
 import io.github.agusbattista.mercadolibros_springboot.dto.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.exception.DuplicateResourceException;
+import io.github.agusbattista.mercadolibros_springboot.exception.InvalidPageRequestException;
 import io.github.agusbattista.mercadolibros_springboot.exception.ResourceNotFoundException;
 import io.github.agusbattista.mercadolibros_springboot.service.BookService;
 import java.math.BigDecimal;
+import java.sql.SQLException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(BookController.class)
@@ -456,5 +463,77 @@ class BookControllerTest {
         .andExpect(jsonPath("$.status").value(404));
 
     verify(bookService).deleteByUuid(uuid);
+  }
+
+  @Test
+  void request_WhenRouteDoesNotExist_ShouldReturnNotFound() throws Exception {
+    mockMvc
+        .perform(get("/api/unknown"))
+        .andExpect(status().isNotFound())
+        .andExpect(result ->
+            assertInstanceOf(NoResourceFoundException.class, result.getResolvedException()))
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").exists());
+  }
+
+  @Test
+  void request_WhenMethodIsNotSupported_ShouldReturnMethodNotAllowed() throws Exception {
+    mockMvc
+        .perform(patch(BASE_URL))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(header().exists("Allow"))
+        .andExpect(jsonPath("$.status").value(405))
+        .andExpect(jsonPath("$.message").exists());
+  }
+
+  @Test
+  void findAll_WhenPageRequestIsInvalid_ShouldReturnBadRequest() throws Exception {
+    when(bookService.findAll(any(Pageable.class)))
+        .thenThrow(new InvalidPageRequestException("Ordenamiento inválido"));
+
+    mockMvc
+        .perform(get(BASE_URL).param("sort", "foo"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService).findAll(any(Pageable.class));
+  }
+
+  @Test
+  void create_WhenUniqueConstraintIsViolated_ShouldReturnConflict() throws Exception {
+    String requestBody = objectMapper.writeValueAsString(bookRequest);
+    when(bookService.create(any(BookRequestDTO.class)))
+        .thenThrow(this.createIntegrityViolation(ConstraintKind.UNIQUE));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.status").value(409))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService).create(any(BookRequestDTO.class));
+  }
+
+  @Test
+  void create_WhenOtherConstraintIsViolated_ShouldReturnInternalServerError() throws Exception {
+    String requestBody = objectMapper.writeValueAsString(bookRequest);
+    when(bookService.create(any(BookRequestDTO.class)))
+        .thenThrow(this.createIntegrityViolation(ConstraintKind.NOT_NULL));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.status").value(500))
+        .andExpect(jsonPath("$.message").exists());
+
+    verify(bookService).create(any(BookRequestDTO.class));
+  }
+
+  private DataIntegrityViolationException createIntegrityViolation(ConstraintKind kind) {
+    return new DataIntegrityViolationException(
+        "Error de integridad",
+        new ConstraintViolationException(
+            "Restricción violada", new SQLException(), kind, "restriccion"));
   }
 }
