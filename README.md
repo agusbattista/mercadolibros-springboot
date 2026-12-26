@@ -297,13 +297,14 @@ DATA_LOADER_ENABLED=false
 
 ### Sobre la base de datos
 
-En **application.properties** se utiliza la propiedad `spring.jpa.hibernate.ddl-auto=update`, lo que significa que Hibernate actualizará el esquema de la base de datos automáticamente según las entidades definidas en el código. Esto es útil para desarrollo, ya que permite que los cambios en las entidades se reflejen sin necesidad de ejecutar scripts SQL manualmente. 
+El esquema se gestiona con migraciones de **Flyway**, ubicadas en `src/main/resources/db/migration`. Al iniciar la aplicación se ejecutan las que estén pendientes y luego Hibernate comprueba que las tablas coincidan con las entidades (`spring.jpa.hibernate.ddl-auto=validate`). Si no coinciden, la aplicación no arranca.
 
-Para producción, se recomienda utilizar `validate` o `none` y gestionar las migraciones de la base de datos para tener un control más preciso sobre los cambios en el esquema.
+Para cambiar el esquema, además de modificar la entidad hay que agregar una migración con el siguiente número de versión. Por ejemplo: `V2__add_stock_to_books.sql`.
 
-```code
-spring.jpa.hibernate.ddl-auto=update
-```
+> [!WARNING]
+> No se debe modificar una migración que ya fue ejecutada: Flyway detecta el cambio y la aplicación no arranca. Las correcciones se hacen en una migración nueva.
+
+Si la base de datos fue creada antes de incorporar Flyway, se conservan sus datos: la primera vez se registra como versión 1 y solo se ejecutan las migraciones posteriores.
 
 ### Test
 
