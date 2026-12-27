@@ -38,6 +38,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class BookServiceImplTest {
@@ -62,10 +63,8 @@ class BookServiceImplTest {
     bookService =
         new BookServiceImpl(bookRepository, bookMapper, genreRepository, authorRepository);
 
-    genre = new Genre();
-    genre.setId(1L);
-    genre.setName("Fantasía");
-    genre.setCode("FANTASIA");
+    genre = new Genre("Fantasía");
+    ReflectionTestUtils.setField(genre, "id", 1L);
 
     author1 = this.createAuthor(1L, "George R. R. Martin");
     author2 = this.createAuthor(2L, "Elio M. García");
@@ -356,10 +355,8 @@ class BookServiceImplTest {
                 2L,
                 "https://books.google.com/books/publisher/content?id=2H1_DwAAQBAJ&printsec=frontcover&img=1&zoom=4&edge=curl&source=gbs_api"));
     otherBook.setDeleted(true);
-    Genre techGenre = new Genre();
-    techGenre.setId(2L);
-    techGenre.setName("Tecnología");
-    techGenre.setCode("TECNOLOGIA");
+    Genre techGenre = new Genre("Tecnología");
+    ReflectionTestUtils.setField(techGenre, "id", 2L);
     when(genreRepository.findById(newBookRequest.genreId())).thenReturn(Optional.of(techGenre));
     when(authorRepository.findAllByUuidIn(newBookRequest.authorIds()))
         .thenReturn(List.of(author2, author1));

@@ -6,7 +6,6 @@ import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
-import io.github.agusbattista.mercadolibros_springboot.catalog.utils.StringFormatter;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -77,25 +76,18 @@ public class BookDataLoader implements CommandLineRunner {
     Map<String, Genre> genreMap = new HashMap<>();
     seedBooks.forEach(seed -> {
       if (!genreMap.containsKey(seed.genre())) {
-        String formattedName = StringFormatter.formatName(seed.genre());
-        String code = StringFormatter.generateCode(formattedName);
-        Genre genre = this.getOrCreateGenre(code, formattedName);
-        genreMap.put(seed.genre(), genre);
+        genreMap.put(seed.genre(), this.getOrCreateGenre(seed.genre()));
       }
     });
     return genreMap;
   }
 
   @NonNull
-  private Genre getOrCreateGenre(String code, String formattedName) {
+  private Genre getOrCreateGenre(String name) {
+    Genre newGenre = new Genre(name);
     return genreRepository
-        .findByCode(code)
-        .orElseGet(() -> {
-          Genre newGenre = new Genre();
-          newGenre.setName(formattedName);
-          newGenre.setCode(code);
-          return genreRepository.save(newGenre);
-        });
+        .findByCode(newGenre.getCode())
+        .orElseGet(() -> genreRepository.save(newGenre));
   }
 
   @NonNull

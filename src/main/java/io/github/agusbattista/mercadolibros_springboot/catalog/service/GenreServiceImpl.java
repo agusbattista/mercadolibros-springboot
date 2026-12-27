@@ -70,16 +70,11 @@ public class GenreServiceImpl implements GenreService {
   @Transactional
   public GenreResponseDTO create(GenreRequestDTO requestGenre) {
     Objects.requireNonNull(requestGenre, "El género que quiere guardar no puede ser nulo");
-    String formattedName = StringFormatter.formatName(requestGenre.name());
-    String code = StringFormatter.generateCode(formattedName);
-    Optional<Genre> optionalGenre = genreRepository.findByCodeIncludingDeleted(code);
+    Genre newGenre = new Genre(requestGenre.name());
+    Optional<Genre> optionalGenre = genreRepository.findByCodeIncludingDeleted(newGenre.getCode());
     if (optionalGenre.isPresent()) {
-      Genre existingGenre = optionalGenre.get();
-      return this.restoreAndUpdateGenreOrThrow(existingGenre, code, formattedName);
+      return this.restoreAndUpdateGenreOrThrow(optionalGenre.get(), requestGenre.name());
     }
-    Genre newGenre = new Genre();
-    newGenre.setName(formattedName);
-    newGenre.setCode(code);
     return genreMapper.toResponse(genreRepository.save(newGenre));
   }
 
@@ -89,13 +84,11 @@ public class GenreServiceImpl implements GenreService {
     Objects.requireNonNull(id, "El ID no puede ser nulo para realizar la actualización");
     Objects.requireNonNull(genre, "El género que quiere actualizar no puede ser nulo");
     Genre existingGenre = this.getGenreByIdOrThrow(id, "No se puede actualizar");
-    String formattedName = StringFormatter.formatName(genre.name());
-    String code = StringFormatter.generateCode(formattedName);
-    if (!existingGenre.getName().equals(formattedName)) {
-      this.checkNameIsUniqueOrThrow(id, code);
+    String newCode = StringFormatter.generateCode(genre.name());
+    if (!existingGenre.getCode().equals(newCode)) {
+      this.checkNameIsUniqueOrThrow(id, newCode);
     }
-    existingGenre.setName(formattedName);
-    existingGenre.setCode(code);
+    existingGenre.rename(genre.name());
     return genreMapper.toResponse(genreRepository.save(existingGenre));
   }
 
@@ -108,18 +101,16 @@ public class GenreServiceImpl implements GenreService {
     genreRepository.delete(genre);
   }
 
-  private GenreResponseDTO restoreAndUpdateGenreOrThrow(
-      Genre existingGenre, String code, String name) {
+  private GenreResponseDTO restoreAndUpdateGenreOrThrow(Genre existingGenre, String name) {
     if (!existingGenre.isDeleted()) {
       throw new DuplicateResourceException(
           "Ya existe un género activo con el código: "
-              + code
+              + existingGenre.getCode()
               + " y el nombre: "
               + existingGenre.getName());
     } else {
       existingGenre.setDeleted(false);
-      existingGenre.setName(name);
-      existingGenre.setCode(code);
+      existingGenre.rename(name);
       return genreMapper.toResponse(genreRepository.save(existingGenre));
     }
   }

@@ -31,6 +31,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class GenreServiceImplTest {
@@ -49,15 +50,11 @@ class GenreServiceImplTest {
   void setUp() {
     genreService = new GenreServiceImpl(genreRepository, bookRepository, genreMapper);
 
-    genre = new Genre();
-    genre.setId(1L);
-    genre.setName("Fantasía");
-    genre.setCode("FANTASIA");
+    genre = new Genre("Fantasía");
+    ReflectionTestUtils.setField(genre, "id", 1L);
 
-    genre2 = new Genre();
-    genre2.setId(2L);
-    genre2.setName("Ciencia Ficción");
-    genre2.setCode("CIENCIA_FICCION");
+    genre2 = new Genre("Ciencia Ficción");
+    ReflectionTestUtils.setField(genre2, "id", 2L);
   }
 
   @Test
@@ -158,10 +155,8 @@ class GenreServiceImplTest {
   @Test
   void create_WhenGenreDoesNotExist_ShouldReturnSavedGenre() {
     GenreRequestDTO genreRequest = new GenreRequestDTO("aventura");
-    Genre genre3 = new Genre();
-    genre3.setId(3L);
-    genre3.setName("Aventura");
-    genre3.setCode("AVENTURA");
+    Genre genre3 = new Genre("Aventura");
+    ReflectionTestUtils.setField(genre3, "id", 3L);
     when(genreRepository.findByCodeIncludingDeleted("AVENTURA")).thenReturn(Optional.empty());
     when(genreRepository.save(any(Genre.class))).thenReturn(genre3);
 
@@ -271,13 +266,9 @@ class GenreServiceImplTest {
     Long id = genre.getId();
     // Se utiliza el mismo nombre pero sin tilde para comprobar que se puede actualizar exitosamente
     GenreRequestDTO genreRequest = new GenreRequestDTO("Fantasia");
-    Genre updatedGenre = new Genre();
-    updatedGenre.setId(id);
-    updatedGenre.setName(genreRequest.name());
-    updatedGenre.setCode(genre.getCode());
+    Genre updatedGenre = new Genre(genreRequest.name());
+    ReflectionTestUtils.setField(updatedGenre, "id", id);
     when(genreRepository.findById(id)).thenReturn(Optional.of(genre));
-    when(genreRepository.findByCodeIncludingDeleted(genre.getCode()))
-        .thenReturn(Optional.of(genre));
     when(genreRepository.save(genre)).thenReturn(updatedGenre);
 
     GenreResponseDTO result = genreService.update(id, genreRequest);
@@ -286,8 +277,27 @@ class GenreServiceImplTest {
     assertThat(result.id()).isEqualTo(id);
     assertThat(result.name()).isEqualTo(genreRequest.name());
     assertThat(result.code()).isEqualTo(genre.getCode());
+    assertThat(genre.getName()).isEqualTo(genreRequest.name());
     verify(genreRepository).findById(id);
-    verify(genreRepository).findByCodeIncludingDeleted(genre.getCode());
+    verify(genreRepository, never()).findByCodeIncludingDeleted(any());
+    verify(genreRepository).save(genre);
+  }
+
+  @Test
+  void update_WhenCodeChangesAndIsAvailable_ShouldUpdateNameAndCode() {
+    Long id = genre.getId();
+    GenreRequestDTO genreRequest = new GenreRequestDTO("  aventura ");
+    when(genreRepository.findById(id)).thenReturn(Optional.of(genre));
+    when(genreRepository.findByCodeIncludingDeleted("AVENTURA")).thenReturn(Optional.empty());
+    when(genreRepository.save(genre)).thenReturn(genre);
+
+    GenreResponseDTO result = genreService.update(id, genreRequest);
+
+    assertThat(result.id()).isEqualTo(id);
+    assertThat(result.name()).isEqualTo("Aventura");
+    assertThat(result.code()).isEqualTo("AVENTURA");
+    verify(genreRepository).findById(id);
+    verify(genreRepository).findByCodeIncludingDeleted("AVENTURA");
     verify(genreRepository).save(genre);
   }
 

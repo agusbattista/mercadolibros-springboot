@@ -23,19 +23,13 @@ class GenreRepositoryTest {
 
   @BeforeEach
   void setUp() {
-    genre1 = new Genre();
-    genre1.setName("Tecnología");
-    genre1.setCode("TECNOLOGIA");
+    genre1 = new Genre("Tecnología");
     entityManager.persist(genre1);
 
-    genre2 = new Genre();
-    genre2.setName("Fantasía");
-    genre2.setCode("FANTASIA");
+    genre2 = new Genre("Fantasía");
     entityManager.persist(genre2);
 
-    genre3 = new Genre();
-    genre3.setName("Ciencia Ficción");
-    genre3.setCode("CIENCIA_FICCION");
+    genre3 = new Genre("Ciencia Ficción");
     entityManager.persist(genre3);
 
     entityManager.flush();

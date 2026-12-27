@@ -38,9 +38,7 @@ class BookRepositoryTest {
 
   @BeforeEach
   void setUp() {
-    Genre genre1 = new Genre();
-    genre1.setName("Fantasía");
-    genre1.setCode("FANTASIA");
+    Genre genre1 = new Genre("Fantasía");
     entityManager.persist(genre1);
 
     book1 = new Book();
@@ -225,9 +223,7 @@ class BookRepositoryTest {
 
   @Test
   void findBooksByCriteria_Paged_WithFilters_ShouldCountOnlyMatchingBooks() {
-    Genre genre2 = new Genre();
-    genre2.setName("Cocina");
-    genre2.setCode("COCINA");
+    Genre genre2 = new Genre("Cocina");
     entityManager.persist(genre2);
 
     Book distractorBook = new Book();
@@ -252,9 +248,7 @@ class BookRepositoryTest {
   }
 
   private void persistNewBook() {
-    Genre genre2 = new Genre();
-    genre2.setName("Ciencia Ficción");
-    genre2.setCode("CIENCIA_FICCION");
+    Genre genre2 = new Genre("Ciencia Ficción");
     entityManager.persist(genre2);
 
     Book book4 = new Book();
@@ -371,9 +365,7 @@ class BookRepositoryTest {
 
   @Test
   void countByGenreIdIncludingDeleted_WhenOneBookIsAssociated_ShouldReturnOne() {
-    Genre genreTech = new Genre();
-    genreTech.setCode("TECNOLOGIA");
-    genreTech.setName("Tecnología");
+    Genre genreTech = new Genre("Tecnología");
     entityManager.persist(genreTech);
     this.saveNewTechBook(genreTech);
 
@@ -382,9 +374,7 @@ class BookRepositoryTest {
 
   @Test
   void countByGenreIdIncludingDeleted_WhenOneBookIsSoftDeletedAndAssociated_ShouldReturnOne() {
-    Genre genreTech = new Genre();
-    genreTech.setCode("TECNOLOGIA");
-    genreTech.setName("Tecnología");
+    Genre genreTech = new Genre("Tecnología");
     entityManager.persist(genreTech);
     Book techBook = this.saveNewTechBook(genreTech);
     techBook.setDeleted(true);
