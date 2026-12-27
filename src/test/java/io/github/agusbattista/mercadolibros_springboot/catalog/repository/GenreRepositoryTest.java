@@ -37,8 +37,7 @@ class GenreRepositoryTest {
 
   @Test
   void findByCodeIncludingDeleted_WhenGenreIsDeleted_ShouldReturnGenre() {
-    genre1.setDeleted(true);
-    entityManager.merge(genre1);
+    genreRepository.delete(genre1);
     entityManager.flush();
 
     Optional<Genre> found = genreRepository.findByCodeIncludingDeleted(genre1.getCode());
@@ -72,8 +71,7 @@ class GenreRepositoryTest {
 
   @Test
   void countAllIncludingDeleted_WhenOneGenreIsSoftDeleted_ShouldReturnThree() {
-    genre1.setDeleted(true);
-    entityManager.merge(genre1);
+    genreRepository.delete(genre1);
     entityManager.flush();
 
     long count = genreRepository.countAllIncludingDeleted();

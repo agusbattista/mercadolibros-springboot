@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -40,7 +39,6 @@ public class Genre {
    * Los géneros eliminados no aparecen en consultas normales.
    */
   @Column(nullable = false)
-  @Setter
   private boolean deleted = false;
 
   public Genre(String name) {
@@ -49,6 +47,10 @@ public class Genre {
 
   public void rename(String newName) {
     this.assignNameAndCode(newName);
+  }
+
+  public void restore() {
+    this.deleted = false;
   }
 
   private void assignNameAndCode(String rawName) {

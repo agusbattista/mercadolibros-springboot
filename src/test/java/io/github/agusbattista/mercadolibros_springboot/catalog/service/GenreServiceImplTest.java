@@ -172,7 +172,7 @@ class GenreServiceImplTest {
 
   @Test
   void create_WhenDeletedGenreExists_ShouldReturnGenre() {
-    genre.setDeleted(true);
+    ReflectionTestUtils.setField(genre, "deleted", true);
     GenreRequestDTO genreRequest = new GenreRequestDTO("Fantasía");
     when(genreRepository.findByCodeIncludingDeleted(genre.getCode()))
         .thenReturn(Optional.of(genre));
@@ -191,7 +191,6 @@ class GenreServiceImplTest {
 
   @Test
   void create_WhenActiveGenreExists_ShouldThrowDuplicateResourceException() {
-    genre.setDeleted(false);
     GenreRequestDTO genreRequest = new GenreRequestDTO("Fantasía");
     when(genreRepository.findByCodeIncludingDeleted(genre.getCode()))
         .thenReturn(Optional.of(genre));

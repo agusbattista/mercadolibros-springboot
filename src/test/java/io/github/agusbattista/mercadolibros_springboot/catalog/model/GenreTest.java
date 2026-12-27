@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class GenreTest {
 
@@ -91,5 +92,15 @@ class GenreTest {
 
     assertThat(genre.getName()).isEqualTo("Fantasía");
     assertThat(genre.getCode()).isEqualTo("FANTASIA");
+  }
+
+  @Test
+  void restore_WhenGenreIsDeleted_ShouldMarkAsNotDeleted() {
+    Genre genre = new Genre("Fantasía");
+    ReflectionTestUtils.setField(genre, "deleted", true);
+
+    genre.restore();
+
+    assertThat(genre.isDeleted()).isFalse();
   }
 }

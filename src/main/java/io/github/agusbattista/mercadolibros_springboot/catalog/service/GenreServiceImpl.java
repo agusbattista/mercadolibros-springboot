@@ -109,7 +109,7 @@ public class GenreServiceImpl implements GenreService {
               + " y el nombre: "
               + existingGenre.getName());
     } else {
-      existingGenre.setDeleted(false);
+      existingGenre.restore();
       existingGenre.rename(name);
       return genreMapper.toResponse(genreRepository.save(existingGenre));
     }
