@@ -54,8 +54,14 @@ public class Genre {
   private void assignNameAndCode(String rawName) {
     String formattedName = StringFormatter.formatName(rawName);
     this.validateName(formattedName);
+    String generatedCode = StringFormatter.generateCode(formattedName);
+    // El código solo conserva letras latinas y números: un nombre en otro alfabeto lo deja vacío
+    if (generatedCode.isEmpty()) {
+      throw new IllegalArgumentException(
+          "El nombre del género debe contener letras del alfabeto latino");
+    }
     this.name = formattedName;
-    this.code = StringFormatter.generateCode(formattedName);
+    this.code = generatedCode;
   }
 
   private void validateName(String name) {
