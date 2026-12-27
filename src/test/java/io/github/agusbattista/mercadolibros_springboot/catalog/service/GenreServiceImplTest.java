@@ -300,6 +300,21 @@ class GenreServiceImplTest {
     verify(genreRepository).save(genre);
   }
 
+  // Al formatear el nombre, "ẞ" pasa a "ß" y su código es "SS". Sin formatear, se descartaría
+  @Test
+  void update_WhenFormattingAffectsCode_ShouldCheckDuplicatesWithFinalCode() {
+    Long id = genre.getId();
+    GenreRequestDTO genreRequest = new GenreRequestDTO("GROẞSTADT");
+    when(genreRepository.findById(id)).thenReturn(Optional.of(genre));
+    when(genreRepository.findByCodeIncludingDeleted("GROSSSTADT")).thenReturn(Optional.of(genre2));
+
+    assertThatThrownBy(() -> genreService.update(id, genreRequest))
+        .isInstanceOf(DuplicateResourceException.class);
+
+    verify(genreRepository).findByCodeIncludingDeleted("GROSSSTADT");
+    verify(genreRepository, never()).save(any(Genre.class));
+  }
+
   @Test
   void update_WhenGenreDoesNotExist_ShouldThrowResourceNotFoundException() {
     Long inexistentId = 999L;
