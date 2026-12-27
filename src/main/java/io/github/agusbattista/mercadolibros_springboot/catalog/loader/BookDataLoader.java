@@ -48,7 +48,7 @@ public class BookDataLoader implements CommandLineRunner {
 
   @Override
   @Transactional
-  public void run(String... args) throws Exception {
+  public void run(String @NonNull ... args) throws Exception {
     if (bookRepository.countAllIncludingDeleted() == 0) {
       log.info("Iniciando la carga de datos de prueba desde /data/books.json...");
       this.loadBooksFromJson();
