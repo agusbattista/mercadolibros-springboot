@@ -27,7 +27,7 @@ class GenreTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"   ", "123", "!?", "日本", "Фантастика"})
+  @ValueSource(strings = {"   ", "123", "!?", "日本", "Фантастика", "Фантастика 2"})
   void constructor_WhenNameIsInvalid_ShouldThrowIllegalArgumentException(String name) {
     assertThatThrownBy(() -> new Genre(name))
         .isInstanceOf(IllegalArgumentException.class)
@@ -57,7 +57,7 @@ class GenreTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"   ", "123", "!?", "日本", "Фантастика"})
+  @ValueSource(strings = {"   ", "123", "!?", "日本", "Фантастика", "Фантастика 2"})
   void rename_WhenNameIsInvalid_ShouldThrowAndKeepPreviousState(String name) {
     Genre genre = new Genre("Fantasía");
 
