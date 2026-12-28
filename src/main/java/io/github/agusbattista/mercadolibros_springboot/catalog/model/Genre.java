@@ -22,13 +22,14 @@ import org.hibernate.annotations.SQLRestriction;
 public class Genre {
 
   public static final int MAX_NAME_LENGTH = 100;
+  private static final int MAX_CODE_LENGTH = 100;
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   // Se genera a partir del nombre. Solo cambia junto con él, mediante rename()
-  @Column(unique = true, nullable = false, length = MAX_NAME_LENGTH)
+  @Column(unique = true, nullable = false, length = MAX_CODE_LENGTH)
   private String code;
 
   @Column(unique = true, nullable = false, length = MAX_NAME_LENGTH)
@@ -59,9 +60,11 @@ public class Genre {
 
   private void assignNameAndCode(String rawName) {
     String formattedName = StringFormatter.formatName(rawName);
+    String generatedCode = StringFormatter.generateCode(formattedName);
     this.validateName(formattedName);
+    this.validateCode(generatedCode);
     this.name = formattedName;
-    this.code = StringFormatter.generateCode(formattedName);
+    this.code = generatedCode;
   }
 
   private void validateName(String name) {
@@ -75,6 +78,16 @@ public class Genre {
     if (name.length() > MAX_NAME_LENGTH) {
       throw new IllegalArgumentException(
           "El nombre del género no puede superar los " + MAX_NAME_LENGTH + " caracteres");
+    }
+  }
+
+  // El código puede ser más largo que el nombre: por ejemplo, "ß" se convierte en "SS"
+  private void validateCode(String code) {
+    if (code.length() > MAX_CODE_LENGTH) {
+      throw new IllegalArgumentException(
+          "El código generado a partir del nombre del género no puede superar los "
+              + MAX_CODE_LENGTH
+              + " caracteres");
     }
   }
 

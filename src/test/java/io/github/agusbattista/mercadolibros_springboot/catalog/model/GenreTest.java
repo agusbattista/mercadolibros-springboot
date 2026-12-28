@@ -47,6 +47,24 @@ class GenreTest {
   }
 
   @Test
+  void constructor_WhenCodeHasMaxLength_ShouldCreateGenre() {
+    Genre genre = new Genre("a".repeat(98) + "ß");
+
+    assertThat(genre.getName()).hasSize(99);
+    assertThat(genre.getCode()).hasSize(100);
+  }
+
+  @Test
+  void constructor_WhenOnlyCodeIsTooLong_ShouldThrowIllegalArgumentException() {
+    String name = "a".repeat(99) + "ß";
+
+    assertThatThrownBy(() -> new Genre(name))
+        .isInstanceOf(IllegalArgumentException.class)
+        .message()
+        .isNotBlank();
+  }
+
+  @Test
   void rename_WhenNameIsValid_ShouldUpdateNameAndCode() {
     Genre genre = new Genre("Fantasía");
 
@@ -84,6 +102,20 @@ class GenreTest {
   void rename_WhenNameIsTooLong_ShouldThrowAndKeepPreviousState() {
     Genre genre = new Genre("Fantasía");
     String name = "a".repeat(101);
+
+    assertThatThrownBy(() -> genre.rename(name))
+        .isInstanceOf(IllegalArgumentException.class)
+        .message()
+        .isNotBlank();
+
+    assertThat(genre.getName()).isEqualTo("Fantasía");
+    assertThat(genre.getCode()).isEqualTo("FANTASIA");
+  }
+
+  @Test
+  void rename_WhenOnlyCodeIsTooLong_ShouldThrowAndKeepPreviousState() {
+    Genre genre = new Genre("Fantasía");
+    String name = "a".repeat(99) + "ß";
 
     assertThatThrownBy(() -> genre.rename(name))
         .isInstanceOf(IllegalArgumentException.class)
