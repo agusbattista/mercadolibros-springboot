@@ -58,8 +58,14 @@ class GenreServiceImplTest {
   }
 
   @Test
-  void findByCode_WhenCodeIsNull_ShouldThrowNullPointerException() {
+  void findById_WhenIdIsNull_ShouldThrowNullPointerException() {
     assertThatThrownBy(() -> genreService.findById(null)).isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void findByCode_WhenCodeIsNull_ShouldThrowNullPointerException() {
+    assertThatThrownBy(() -> genreService.findByCode(null))
+        .isInstanceOf(NullPointerException.class);
   }
 
   @Test
