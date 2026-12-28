@@ -21,6 +21,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
@@ -49,6 +50,9 @@ public class Book {
   public static final int MAX_DESCRIPTION_LENGTH = 5000;
   public static final int MAX_PUBLISHER_LENGTH = 255;
   public static final int MAX_IMAGE_URL_LENGTH = 500;
+
+  // ISBN-13 (empieza con 978 o 979), o ISBN-10 (cuyo último dígito puede ser X)
+  private static final Pattern ISBN_FORMAT = Pattern.compile("97[89]\\d{10}|\\d{9}[\\dX]");
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -193,11 +197,9 @@ public class Book {
   }
 
   private void assignIsbn(String rawIsbn) {
-    String strippedIsbn = this.stripOrEmpty(rawIsbn);
-    if (strippedIsbn.isEmpty()) {
-      throw new IllegalArgumentException("El ISBN es obligatorio");
-    }
-    this.isbn = strippedIsbn;
+    String normalizedIsbn = StringFormatter.normalizeIsbn(rawIsbn);
+    this.validateIsbn(normalizedIsbn);
+    this.isbn = normalizedIsbn;
   }
 
   private void assignTitle(String rawTitle) {
@@ -243,6 +245,47 @@ public class Book {
 
   private String stripOrEmpty(String text) {
     return text == null ? "" : text.strip();
+  }
+
+  private void validateIsbn(String isbn) {
+    if (isbn.isBlank()) {
+      throw new IllegalArgumentException("El ISBN es obligatorio");
+    }
+    if (!ISBN_FORMAT.matcher(isbn).matches() || !this.hasValidCheckDigit(isbn)) {
+      throw new IllegalArgumentException("El formato del ISBN no es válido");
+    }
+  }
+
+  /*
+   * El último dígito del ISBN permite detectar errores de tipeo. Cada dígito se multiplica por su
+   * peso y la suma debe ser múltiplo de 10 en ISBN-13 o de 11 en ISBN-10.
+   */
+  private boolean hasValidCheckDigit(String isbn) {
+    return isbn.length() == 13
+        ? this.hasValidIsbn13CheckDigit(isbn)
+        : this.hasValidIsbn10CheckDigit(isbn);
+  }
+
+  // Pesos 1, 3, 1, 3...
+  private boolean hasValidIsbn13CheckDigit(String isbn) {
+    int sum = 0;
+    for (int i = 0; i < isbn.length(); i++) {
+      int digit = isbn.charAt(i) - '0';
+      int weight = i % 2 == 0 ? 1 : 3;
+      sum += digit * weight;
+    }
+    return sum % 10 == 0;
+  }
+
+  // Pesos 10, 9, 8... 1. La X vale 10
+  private boolean hasValidIsbn10CheckDigit(String isbn) {
+    int sum = 0;
+    for (int i = 0; i < isbn.length(); i++) {
+      int digit = isbn.charAt(i) == 'X' ? 10 : isbn.charAt(i) - '0';
+      int weight = 10 - i;
+      sum += digit * weight;
+    }
+    return sum % 11 == 0;
   }
 
   private void validateTitle(String title) {

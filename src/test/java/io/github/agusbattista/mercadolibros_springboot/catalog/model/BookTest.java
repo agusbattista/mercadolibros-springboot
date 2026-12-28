@@ -143,9 +143,59 @@ class BookTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = {"978-0-321-24714-8", "978 0321247148", "9780321247148"})
+  void changeIsbn_WhenIsbnHasSeparators_ShouldRemoveThem(String isbn) {
+    Book book = this.validBook().build();
+
+    book.changeIsbn(isbn);
+
+    assertThat(book.getIsbn()).isEqualTo("9780321247148");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"9780321247148", "9791090636071", "0201633612", "080442957X"})
+  void changeIsbn_WhenIsbnIsValid_ShouldUpdateIsbn(String isbn) {
+    Book book = this.validBook().build();
+
+    book.changeIsbn(isbn);
+
+    assertThat(book.getIsbn()).isEqualTo(isbn);
+  }
+
+  @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = "   ")
-  void changeIsbn_WhenIsbnIsBlank_ShouldThrowAndKeepPreviousIsbn(String isbn) {
+  @ValueSource(
+      strings = {
+        "   ",
+        "---",
+        "abc9780321247148",
+        "978032124714",
+        "97803212471480",
+        "978032124714X",
+        "08044X9570",
+        "978_0321247148"
+      })
+  void changeIsbn_WhenIsbnIsInvalid_ShouldThrowAndKeepPreviousIsbn(String isbn) {
+    Book book = this.validBook().build();
+
+    this.assertIsRejected(() -> book.changeIsbn(isbn));
+
+    assertThat(book.getIsbn()).isEqualTo(ISBN);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"9770321247149", "0000000000000"})
+  void changeIsbn_WhenPrefixIsInvalid_ShouldThrowAndKeepPreviousIsbn(String isbn) {
+    Book book = this.validBook().build();
+
+    this.assertIsRejected(() -> book.changeIsbn(isbn));
+
+    assertThat(book.getIsbn()).isEqualTo(ISBN);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"9780321247149", "9791090636072", "0201633613", "0804429570"})
+  void changeIsbn_WhenCheckDigitIsWrong_ShouldThrowAndKeepPreviousIsbn(String isbn) {
     Book book = this.validBook().build();
 
     this.assertIsRejected(() -> book.changeIsbn(isbn));

@@ -1,6 +1,7 @@
 package io.github.agusbattista.mercadolibros_springboot.catalog.dto;
 
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
+import io.github.agusbattista.mercadolibros_springboot.catalog.utils.StringFormatter;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -53,4 +54,11 @@ public record BookRequestDTO(
         @Size(
             max = Book.MAX_IMAGE_URL_LENGTH,
             message = "La URL de la imagen no puede superar los {max} caracteres")
-        String imageUrl) {}
+        String imageUrl) {
+
+  // Se ejecuta antes de la validación: @ISBN no acepta la "x" minúscula de los ISBN-10.
+  // El null se conserva para que lo informe @NotNull
+  public BookRequestDTO {
+    if (isbn != null) isbn = StringFormatter.normalizeIsbn(isbn);
+  }
+}

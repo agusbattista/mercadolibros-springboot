@@ -65,6 +65,43 @@ class StringFormatterTest {
     assertThat(StringFormatter.normalizeSpaces(text)).isEqualTo(text);
   }
 
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"   ", "\t \n", " - ", "\u00A0", "\u2013"})
+  void normalizeIsbn_WhenIsbnHasNoCharacters_ShouldReturnEmptyString(String isbn) {
+    assertThat(StringFormatter.normalizeIsbn(isbn)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "9788466357562",
+        "978-84-663-5756-2",
+        "978 84 663 5756 2",
+        " 978-8466357562\t",
+        "978 - 8466357562",
+        "978\u00A08466357562", // espacio duro
+        "978\u202F8466357562", // espacio duro angosto
+        "978\u20118466357562", // guion de no separación
+        "978\u20138466357562", // guion medio (–)
+        "978\u20148466357562", // guion largo (—)
+        "978\u00A0\u2013\u00A08466357562" // guion medio entre espacios duros
+      })
+  void normalizeIsbn_WhenIsbnHasSeparators_ShouldRemoveThem(String isbn) {
+    assertThat(StringFormatter.normalizeIsbn(isbn)).isEqualTo("9788466357562");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"080442957X", "0-8044-2957-X", "0-8044-2957-x"})
+  void normalizeIsbn_WhenIsbnEndsWithX_ShouldReturnItInUppercase(String isbn) {
+    assertThat(StringFormatter.normalizeIsbn(isbn)).isEqualTo("080442957X");
+  }
+
+  @Test
+  void normalizeIsbn_WhenIsbnHasOtherCharacters_ShouldKeepThem() {
+    assertThat(StringFormatter.normalizeIsbn("abc9788466357562")).isEqualTo("ABC9788466357562");
+  }
+
   @Test
   void generateCode_WhenStringIsNull_ShouldReturnEmptyString() {
     assertThat(StringFormatter.generateCode(null)).isEmpty();

@@ -62,7 +62,9 @@ public class BookServiceImpl implements BookService {
   @Override
   public Optional<BookResponseDTO> findByIsbn(String isbn) {
     Objects.requireNonNull(isbn, "El ISBN no puede ser nulo para realizar la búsqueda");
-    return bookRepository.findByIsbn(isbn).map(bookMapper::toResponse);
+    return bookRepository
+        .findByIsbn(StringFormatter.normalizeIsbn(isbn))
+        .map(bookMapper::toResponse);
   }
 
   @Override
@@ -155,7 +157,7 @@ public class BookServiceImpl implements BookService {
       BookRequestDTO requestBook, Book existingBook, Genre genre, List<Author> authors) {
     if (!existingBook.isDeleted()) {
       throw new DuplicateResourceException(
-          "Ya existe un libro activo con el ISBN: " + requestBook.isbn());
+          "Ya existe un libro activo con el ISBN: " + existingBook.getIsbn());
     } else {
       existingBook.restore();
       this.updateBookFromRequest(requestBook, existingBook, genre, authors);

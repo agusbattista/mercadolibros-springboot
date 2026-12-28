@@ -2,6 +2,7 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.controller;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
@@ -285,6 +286,19 @@ class BookControllerTest {
         .andExpect(jsonPath("$.errors").exists());
 
     verify(bookService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenIsbnEndsWithLowercaseX_ShouldAcceptAndNormalizeIt() throws Exception {
+    String requestBody =
+        objectMapper.writeValueAsString(bookRequest).replace(bookRequest.isbn(), "0-8044-2957-x");
+    when(bookService.create(any(BookRequestDTO.class))).thenReturn(bookResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(bookService).create(argThat(request -> "080442957X".equals(request.isbn())));
   }
 
   @Test

@@ -231,7 +231,7 @@ class BookRepositoryTest {
 
     Book distractorBook =
         Book.builder()
-            .isbn("1111111111111")
+            .isbn("9789878000978")
             .title("Libro de Cocina")
             .authors(this.persistAuthors("Chef X"))
             .price(new BigDecimal("10.00"))

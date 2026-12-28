@@ -42,6 +42,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class BookServiceImplTest {
 
+  // Mismo ISBN que bookRequest
+  private static final String ISBN_WITH_HYPHENS = "978-607-31-5573-1";
+
   @Mock private BookRepository bookRepository;
   @Mock private GenreRepository genreRepository;
   @Mock private AuthorRepository authorRepository;
@@ -96,6 +99,16 @@ class BookServiceImplTest {
     assertThat(result).isPresent();
     assertThat(result.get().isbn()).isEqualTo(isbn);
     verify(bookRepository).findByIsbn(isbn);
+  }
+
+  @Test
+  void findByIsbn_WhenIsbnHasHyphens_ShouldSearchWithoutThem() {
+    when(bookRepository.findByIsbn(bookRequest.isbn())).thenReturn(Optional.of(this.createBook()));
+
+    Optional<BookResponseDTO> result = bookService.findByIsbn(ISBN_WITH_HYPHENS);
+
+    assertThat(result).isPresent();
+    assertThat(result.get().isbn()).isEqualTo(bookRequest.isbn());
   }
 
   @Test
@@ -179,6 +192,36 @@ class BookServiceImplTest {
 
     verify(genreRepository).findById(bookRequest.genreId());
     verify(bookRepository).findByIsbnIncludingDeleted(bookRequest.isbn());
+    verify(bookRepository, never()).save(any(Book.class));
+  }
+
+  @Test
+  void create_WhenIsbnHasHyphens_ShouldSaveItWithoutThem() {
+    BookRequestDTO request = this.createNewBookRequestWithIsbn(ISBN_WITH_HYPHENS);
+    when(genreRepository.findById(request.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(request.authorIds()))
+        .thenReturn(List.of(author2, author1));
+    when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
+        .thenReturn(Optional.empty());
+    when(bookRepository.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    BookResponseDTO result = bookService.create(request);
+
+    assertThat(result.isbn()).isEqualTo(bookRequest.isbn());
+  }
+
+  @Test
+  void create_WhenSameIsbnExistsWithoutHyphens_ShouldThrowDuplicateResourceException() {
+    BookRequestDTO request = this.createNewBookRequestWithIsbn(ISBN_WITH_HYPHENS);
+    when(genreRepository.findById(request.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(request.authorIds()))
+        .thenReturn(List.of(author2, author1));
+    when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
+        .thenReturn(Optional.of(this.createBook()));
+
+    assertThatThrownBy(() -> bookService.create(request))
+        .isInstanceOf(DuplicateResourceException.class);
+
     verify(bookRepository, never()).save(any(Book.class));
   }
 
@@ -300,6 +343,23 @@ class BookServiceImplTest {
     verify(genreRepository).findById(bookRequest.genreId());
     verify(bookRepository).findByUuid(uuid);
     verify(bookRepository).save(book);
+  }
+
+  @Test
+  void update_WhenSameIsbnHasHyphens_ShouldNotTreatItAsNewIsbn() {
+    UUID uuid = UUID.randomUUID();
+    Book book = this.createBook();
+    BookRequestDTO request = this.createNewBookRequestWithIsbn(ISBN_WITH_HYPHENS);
+    when(genreRepository.findById(request.genreId())).thenReturn(Optional.of(genre));
+    when(authorRepository.findAllByUuidIn(request.authorIds()))
+        .thenReturn(List.of(author2, author1));
+    when(bookRepository.findByUuid(uuid)).thenReturn(Optional.of(book));
+    when(bookRepository.save(book)).thenReturn(book);
+
+    BookResponseDTO result = bookService.update(uuid, request);
+
+    assertThat(result.isbn()).isEqualTo(bookRequest.isbn());
+    verify(bookRepository, never()).findByIsbnIncludingDeleted(any());
   }
 
   @Test

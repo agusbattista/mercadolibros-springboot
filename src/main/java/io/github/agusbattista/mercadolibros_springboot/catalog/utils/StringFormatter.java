@@ -21,6 +21,11 @@ public class StringFormatter {
     return text.strip().replaceAll("\\s+", " ");
   }
 
+  public static String normalizeIsbn(String isbn) {
+    if (isbn == null || isbn.isBlank()) return "";
+    return isbn.replaceAll("[\\s\\p{Z}\\p{Pd}]+", "").toUpperCase();
+  }
+
   public static String generateCode(String text) {
     if (text == null || text.isBlank()) return "";
     String uppercaseAndTrimmed = text.trim().toUpperCase();
