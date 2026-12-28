@@ -387,9 +387,7 @@ class BookRepositoryTest {
   private List<Author> persistAuthors(String... fullNames) {
     return Arrays.stream(fullNames)
         .map(fullName -> {
-          Author author = new Author();
-          author.setFullName(fullName);
-          author.setBiography("Biografía de " + fullName);
+          Author author = new Author(fullName, "Biografía de prueba de " + fullName);
           return entityManager.persist(author);
         })
         .collect(Collectors.toCollection(ArrayList::new));

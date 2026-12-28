@@ -64,8 +64,7 @@ public class AuthorServiceImpl implements AuthorService {
   @Override
   public AuthorResponseDTO create(AuthorRequestDTO requestAuthor) {
     Objects.requireNonNull(requestAuthor, "El autor que quiere guardar no puede ser nulo");
-    Author newAuthor = authorMapper.toEntity(requestAuthor);
-    newAuthor.setFullName(StringFormatter.normalizeSpaces(newAuthor.getFullName()));
+    Author newAuthor = new Author(requestAuthor.fullName(), requestAuthor.biography());
     return authorMapper.toResponse(authorRepository.save(newAuthor));
   }
 
@@ -75,8 +74,8 @@ public class AuthorServiceImpl implements AuthorService {
     Objects.requireNonNull(uuid, "El UUID no puede ser nulo para realizar la actualización");
     Objects.requireNonNull(author, "El autor no puede ser nulo para realizar la actualización");
     Author existingAuthor = this.getAuthorByUuidOrThrow(uuid, "No se puede actualizar");
-    authorMapper.updateEntityFromRequest(author, existingAuthor);
-    existingAuthor.setFullName(StringFormatter.normalizeSpaces(existingAuthor.getFullName()));
+    existingAuthor.rename(author.fullName());
+    existingAuthor.changeBiography(author.biography());
     return authorMapper.toResponse(authorRepository.save(existingAuthor));
   }
 
@@ -107,7 +106,7 @@ public class AuthorServiceImpl implements AuthorService {
     if (!author.isDeleted()) {
       return authorMapper.toResponse(author);
     }
-    author.setDeleted(false);
+    author.restore();
     return authorMapper.toResponse(authorRepository.save(author));
   }
 

@@ -101,10 +101,7 @@ public class BookDataLoader implements CommandLineRunner {
 
   @NonNull
   private Author saveAuthor(AuthorSeedDTO seed) {
-    Author author = new Author();
-    author.setFullName(seed.fullName());
-    author.setBiography(seed.biography());
-    return authorRepository.save(author);
+    return authorRepository.save(new Author(seed.fullName(), seed.biography()));
   }
 
   @NonNull

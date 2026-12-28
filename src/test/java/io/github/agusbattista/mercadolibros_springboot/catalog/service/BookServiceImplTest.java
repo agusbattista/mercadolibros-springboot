@@ -545,11 +545,9 @@ class BookServiceImplTest {
   }
 
   private Author createAuthor(Long id, String fullName) {
-    Author author = new Author();
-    author.setId(id);
-    author.setUuid(UUID.randomUUID());
-    author.setFullName(fullName);
-    author.setBiography("Biografía de " + fullName);
+    Author author = new Author(fullName, "Biografía de prueba de " + fullName);
+    ReflectionTestUtils.setField(author, "id", id);
+    ReflectionTestUtils.setField(author, "uuid", UUID.randomUUID());
     return author;
   }
 

@@ -24,28 +24,28 @@ class AuthorRepositoryTest {
 
   @BeforeEach
   void setUp() {
-    author1 = new Author();
-    author1.setFullName("Gabriel García Márquez");
-    author1.setBiography("Premio Nobel de Literatura en 1982. Colombiano y escritor.");
-    author1 = entityManager.persist(author1);
+    author1 =
+        entityManager.persist(
+            new Author(
+                "Gabriel García Márquez",
+                "Premio Nobel de Literatura en 1982. Colombiano y escritor."));
 
-    author2 = new Author();
-    author2.setFullName("Julio Cortázar");
-    author2.setBiography("Escritor argentino, uno de los autores más innovadores de su tiempo.");
-    author2 = entityManager.persist(author2);
+    author2 =
+        entityManager.persist(
+            new Author(
+                "Julio Cortázar",
+                "Escritor argentino, uno de los autores más innovadores de su tiempo."));
 
-    author3 = new Author();
-    author3.setFullName("Jorge Luis Borges");
-    author3.setBiography("Escritor, poeta, ensayista y traductor argentino.");
-    author3 = entityManager.persist(author3);
+    author3 =
+        entityManager.persist(
+            new Author("Jorge Luis Borges", "Escritor, poeta, ensayista y traductor argentino."));
 
     entityManager.flush();
   }
 
   @Test
   void findByUuidIncludingDeleted_WhenAuthorIsDeleted_ShouldReturnAuthor() {
-    author1.setDeleted(true);
-    entityManager.merge(author1);
+    entityManager.remove(author1);
     entityManager.flush();
 
     Optional<Author> found =
@@ -82,8 +82,7 @@ class AuthorRepositoryTest {
 
   @Test
   void countAllIncludingDeleted_WhenOneAuthorIsSoftDeleted_ShouldReturnThree() {
-    author1.setDeleted(true);
-    entityManager.merge(author1);
+    entityManager.remove(author1);
     entityManager.flush();
 
     long count = authorRepository.countAllIncludingDeleted();

@@ -36,6 +36,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class AuthorServiceImplTest {
@@ -57,18 +58,14 @@ class AuthorServiceImplTest {
     authorService = new AuthorServiceImpl(authorRepository, bookRepository, authorMapper);
 
     uuid1 = UUID.randomUUID();
-    author = new Author();
-    author.setId(1L);
-    author.setUuid(uuid1);
-    author.setFullName("Gabriel García Márquez");
-    author.setBiography("Premio Nobel de Literatura en 1982.");
+    author = new Author("Gabriel García Márquez", "Premio Nobel de Literatura en 1982.");
+    ReflectionTestUtils.setField(author, "id", 1L);
+    ReflectionTestUtils.setField(author, "uuid", uuid1);
 
     uuid2 = UUID.randomUUID();
-    author2 = new Author();
-    author2.setId(2L);
-    author2.setUuid(uuid2);
-    author2.setFullName("Julio Cortázar");
-    author2.setBiography("Escritor argentino, autor de Rayuela.");
+    author2 = new Author("Julio Cortázar", "Escritor argentino, autor de Rayuela.");
+    ReflectionTestUtils.setField(author2, "id", 2L);
+    ReflectionTestUtils.setField(author2, "uuid", uuid2);
   }
 
   @Test
@@ -289,7 +286,7 @@ class AuthorServiceImplTest {
 
   @Test
   void restore_WhenAuthorIsDeleted_ShouldRestoreAndReturnAuthor() {
-    author.setDeleted(true);
+    ReflectionTestUtils.setField(author, "deleted", true);
     when(authorRepository.findByUuidIncludingDeleted(uuid1.toString()))
         .thenReturn(Optional.of(author));
     when(authorRepository.save(author)).thenReturn(author);
