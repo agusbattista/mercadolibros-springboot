@@ -15,7 +15,6 @@ import io.github.agusbattista.mercadolibros_springboot.shared.exception.Resource
 import io.github.agusbattista.mercadolibros_springboot.shared.pagination.PageableValidator;
 import io.github.agusbattista.mercadolibros_springboot.shared.pagination.PagedResponse;
 import io.github.agusbattista.mercadolibros_springboot.shared.pagination.SortTieBreaker;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -91,9 +90,17 @@ public class BookServiceImpl implements BookService {
       Book existingBook = optionalBook.get();
       return this.restoreAndUpdateBookOrThrow(requestBook, existingBook, genre, authors);
     }
-    Book newBook = bookMapper.toEntity(requestBook);
-    newBook.setGenre(genre);
-    newBook.setAuthors(new ArrayList<>(authors));
+    Book newBook =
+        Book.builder()
+            .isbn(requestBook.isbn())
+            .title(requestBook.title())
+            .authors(authors)
+            .price(requestBook.price())
+            .description(requestBook.description())
+            .publisher(requestBook.publisher())
+            .genre(genre)
+            .imageUrl(requestBook.imageUrl())
+            .build();
     return bookMapper.toResponse(bookRepository.save(newBook));
   }
 
@@ -110,7 +117,7 @@ public class BookServiceImpl implements BookService {
     if (!existingBook.getIsbn().equals(requestBook.isbn())) {
       this.checkIsbnIsUniqueOrThrow(requestBook.isbn());
     }
-    this.updateBookEntityFromRequest(requestBook, existingBook, genre, authors);
+    this.updateBookFromRequest(requestBook, existingBook, genre, authors);
     return bookMapper.toResponse(bookRepository.save(existingBook));
   }
 
@@ -151,7 +158,7 @@ public class BookServiceImpl implements BookService {
           "Ya existe un libro activo con el ISBN: " + requestBook.isbn());
     } else {
       existingBook.restore();
-      this.updateBookEntityFromRequest(requestBook, existingBook, genre, authors);
+      this.updateBookFromRequest(requestBook, existingBook, genre, authors);
       return bookMapper.toResponse(bookRepository.save(existingBook));
     }
   }
@@ -164,11 +171,16 @@ public class BookServiceImpl implements BookService {
                 errorMessagePrefix + ". " + this.buildUuidNotFoundMessage(uuid)));
   }
 
-  private void updateBookEntityFromRequest(
+  private void updateBookFromRequest(
       BookRequestDTO requestBook, Book existingBook, Genre genre, List<Author> authors) {
-    existingBook.setGenre(genre);
-    existingBook.setAuthors(new ArrayList<>(authors));
-    bookMapper.updateEntityFromRequest(requestBook, existingBook);
+    existingBook.changeIsbn(requestBook.isbn());
+    existingBook.changeTitle(requestBook.title());
+    existingBook.replaceAuthors(authors);
+    existingBook.changePrice(requestBook.price());
+    existingBook.changeDescription(requestBook.description());
+    existingBook.changePublisher(requestBook.publisher());
+    existingBook.changeGenre(genre);
+    existingBook.changeImageUrl(requestBook.imageUrl());
   }
 
   private void checkIsbnIsUniqueOrThrow(String isbn) {

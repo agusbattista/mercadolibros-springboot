@@ -8,11 +8,9 @@ import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRe
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
 import java.io.InputStream;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -108,21 +106,20 @@ public class BookDataLoader implements CommandLineRunner {
   private List<Book> createBookList(
       List<BookSeedDTO> seedBooks, Map<String, Genre> genreMap, Map<String, Author> authorMap) {
     return seedBooks.stream()
-        .map(seed -> {
-          Book book = new Book();
-          book.setIsbn(seed.isbn());
-          book.setTitle(seed.title());
-          book.setAuthors(
-              seed.authors().stream()
-                  .map(author -> authorMap.get(author.fullName()))
-                  .collect(Collectors.toCollection(ArrayList::new)));
-          book.setPrice(seed.price());
-          book.setDescription(seed.description());
-          book.setPublisher(seed.publisher());
-          book.setImageUrl(seed.imageUrl());
-          book.setGenre(genreMap.get(seed.genre()));
-          return book;
-        })
+        .map(seed ->
+            Book.builder()
+                .isbn(seed.isbn())
+                .title(seed.title())
+                .authors(
+                    seed.authors().stream()
+                        .map(author -> authorMap.get(author.fullName()))
+                        .toList())
+                .price(seed.price())
+                .description(seed.description())
+                .publisher(seed.publisher())
+                .genre(genreMap.get(seed.genre()))
+                .imageUrl(seed.imageUrl())
+                .build())
         .toList();
   }
 }
