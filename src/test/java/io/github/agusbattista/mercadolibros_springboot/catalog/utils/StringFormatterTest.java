@@ -47,7 +47,7 @@ class StringFormatterTest {
 
   @ParameterizedTest
   @NullAndEmptySource
-  @ValueSource(strings = {"   ", "\t \n"})
+  @ValueSource(strings = {"   ", "\t \n", "\u00A0", " \u00A0\u202F "})
   void normalizeSpaces_WhenStringHasNoText_ShouldReturnEmptyString(String text) {
     assertThat(StringFormatter.normalizeSpaces(text)).isEmpty();
   }
@@ -56,6 +56,18 @@ class StringFormatterTest {
   void normalizeSpaces_WhenStringHasExtraSpaces_ShouldRemoveThem() {
     assertThat(StringFormatter.normalizeSpaces(" \t Gabriel   García \t Márquez  "))
         .isEqualTo("Gabriel García Márquez");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "Julio\u00A0Cortázar", // espacio duro
+        "Julio\u202FCortázar", // espacio duro angosto
+        "Julio \u00A0 Cortázar",
+        "\u00A0Julio Cortázar\u00A0"
+      })
+  void normalizeSpaces_WhenStringHasUnicodeSpaces_ShouldReplaceThem(String text) {
+    assertThat(StringFormatter.normalizeSpaces(text)).isEqualTo("Julio Cortázar");
   }
 
   @ParameterizedTest

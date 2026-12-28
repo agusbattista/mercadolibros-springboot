@@ -317,6 +317,13 @@ class BookControllerTest {
     this.assertInvalidFormat(bookRequest.isbn(), isbn, "isbn");
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"   ", "\u00A0"})
+  void create_WhenTitleHasOnlySpaces_ShouldReturnBadRequestWithField(String title)
+      throws Exception {
+    this.assertInvalidFormat(bookRequest.title(), title, "title");
+  }
+
   @Test
   void create_WhenDescriptionIsTooShortWithoutSpaces_ShouldReturnBadRequestWithField()
       throws Exception {

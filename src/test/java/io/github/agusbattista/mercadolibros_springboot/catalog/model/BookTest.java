@@ -215,6 +215,16 @@ class BookTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = {"   ", "\u00A0", " \u00A0 "})
+  void changeTitle_WhenTitleHasOnlySpaces_ShouldThrowAndKeepPreviousTitle(String title) {
+    Book book = this.validBook().build();
+
+    this.assertIsRejected(() -> book.changeTitle(title));
+
+    assertThat(book.getTitle()).isEqualTo(TITLE);
+  }
+
+  @ParameterizedTest
   @NullSource
   @ValueSource(strings = {"-0.01", "10.555", "100000000", "1E+8"})
   void changePrice_WhenPriceIsInvalid_ShouldThrowAndKeepPreviousPrice(BigDecimal price) {

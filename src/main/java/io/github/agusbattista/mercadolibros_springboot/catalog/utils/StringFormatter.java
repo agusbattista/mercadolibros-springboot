@@ -16,9 +16,10 @@ public class StringFormatter {
         .collect(Collectors.joining(" "));
   }
 
+  // \s no incluye los espacios Unicode, como el espacio duro (U+00A0). De eso se ocupa \p{Z}
   public static String normalizeSpaces(String text) {
     if (text == null || text.isBlank()) return "";
-    return text.strip().replaceAll("\\s+", " ");
+    return text.replaceAll("[\\s\\p{Z}]+", " ").strip();
   }
 
   public static String normalizeIsbn(String isbn) {
