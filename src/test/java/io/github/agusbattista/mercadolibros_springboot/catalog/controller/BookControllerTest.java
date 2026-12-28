@@ -39,6 +39,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -301,6 +303,79 @@ class BookControllerTest {
     verify(bookService).create(argThat(request -> "080442957X".equals(request.isbn())));
   }
 
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "",
+        "978607315573",
+        "9786073155732",
+        "9770321247149",
+        "abc9786073155731",
+        "978_6073155731"
+      })
+  void create_WhenIsbnIsInvalid_ShouldReturnBadRequestWithField(String isbn) throws Exception {
+    this.assertInvalidFormat(bookRequest.isbn(), isbn, "isbn");
+  }
+
+  @Test
+  void create_WhenDescriptionIsTooShortWithoutSpaces_ShouldReturnBadRequestWithField()
+      throws Exception {
+    this.assertInvalidFormat(
+        bookRequest.description(), "Muy corta" + " ".repeat(20), "description");
+  }
+
+  @Test
+  void create_WhenTextsHaveExtraSpaces_ShouldNormalizeThem() throws Exception {
+    // El JSON se escribe a mano porque el constructor de BookRequestDTO ya quitaría los espacios
+    String requestBody =
+        """
+        {
+          "isbn": "9788437604947",
+          "title": "  Cien   años de soledad ",
+          "authorIds": ["%s"],
+          "price": 33.99,
+          "description": "  La historia de la familia Buendía en Macondo.  ",
+          "publisher": " Editorial   Sudamericana ",
+          "genreId": 1,
+          "imageUrl": " https://example.com/cien.jpg "
+        }
+        """
+            .formatted(AUTHOR_ID);
+    BookRequestDTO expectedRequest =
+        new BookRequestDTO(
+            "9788437604947",
+            "Cien años de soledad",
+            List.of(AUTHOR_ID),
+            new BigDecimal("33.99"),
+            "La historia de la familia Buendía en Macondo.",
+            "Editorial Sudamericana",
+            1L,
+            "https://example.com/cien.jpg");
+    when(bookService.create(any(BookRequestDTO.class))).thenReturn(bookResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(bookService).create(expectedRequest);
+  }
+
+  @Test
+  void create_WhenTitleExceedsMaxLengthOnlyBySpaces_ShouldAcceptIt() throws Exception {
+    String longestTitle = "a".repeat(255);
+    String requestBody =
+        objectMapper
+            .writeValueAsString(bookRequest)
+            .replace(bookRequest.title(), longestTitle + "  ");
+    when(bookService.create(any(BookRequestDTO.class))).thenReturn(bookResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(bookService).create(argThat(request -> longestTitle.equals(request.title())));
+  }
+
   @Test
   void create_WhenAuthorsAreEmpty_ShouldReturnBadRequest() throws Exception {
     this.assertInvalidAuthorIds(List.of(), "authorIds");
@@ -335,7 +410,7 @@ class BookControllerTest {
         .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.errors.length()").value(1))
-        .andExpect(jsonPath("$.errors['" + field + "']").exists());
+        .andExpect(jsonPath("$.errors['" + field + "'].length()").value(1));
 
     verify(bookService, never()).create(any());
   }

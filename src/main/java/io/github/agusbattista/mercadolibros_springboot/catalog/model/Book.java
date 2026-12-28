@@ -52,7 +52,9 @@ public class Book {
   public static final int MAX_IMAGE_URL_LENGTH = 500;
 
   // ISBN-13 (empieza con 978 o 979), o ISBN-10 (cuyo último dígito puede ser X)
-  private static final Pattern ISBN_FORMAT = Pattern.compile("97[89]\\d{10}|\\d{9}[\\dX]");
+  public static final String ISBN_REGEX = "97[89]\\d{10}|\\d{9}[\\dX]";
+
+  private static final Pattern ISBN_FORMAT = Pattern.compile(ISBN_REGEX);
 
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
