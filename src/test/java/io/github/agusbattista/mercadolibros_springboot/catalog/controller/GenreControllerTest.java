@@ -2,6 +2,7 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.controller;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -29,6 +30,8 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -253,6 +256,50 @@ class GenreControllerTest {
         .andExpect(jsonPath("$.errors.name").exists());
 
     verify(genreService, never()).create(any());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "   ", "123", "漫画", "Фантастика 2"})
+  void create_WhenNameIsInvalid_ShouldReturnBadRequestWithField(String name) throws Exception {
+    String requestBody = objectMapper.writeValueAsString(Map.of("name", name));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.length()").value(1))
+        .andExpect(jsonPath("$.errors.name.length()").value(1));
+
+    verify(genreService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenNameRequiresFormatting_ShouldFormatIt() throws Exception {
+    // El JSON se escribe a mano porque el constructor de GenreRequestDTO ya daría formato al nombre
+    String requestBody =
+        """
+        { "name": "  cienCIA   ficción " }
+        """;
+    GenreRequestDTO expectedRequest = new GenreRequestDTO("Ciencia Ficción");
+    when(genreService.create(any(GenreRequestDTO.class))).thenReturn(genreResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(genreService).create(expectedRequest);
+  }
+
+  @Test
+  void create_WhenNameExceedsMaxLengthOnlyBySpaces_ShouldAcceptIt() throws Exception {
+    String longestName = "A" + "a".repeat(99);
+    String requestBody = objectMapper.writeValueAsString(Map.of("name", longestName + "  "));
+    when(genreService.create(any(GenreRequestDTO.class))).thenReturn(genreResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(genreService).create(argThat(request -> longestName.equals(request.name())));
   }
 
   @Test

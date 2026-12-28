@@ -1,6 +1,7 @@
 package io.github.agusbattista.mercadolibros_springboot.catalog.dto;
 
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
+import io.github.agusbattista.mercadolibros_springboot.catalog.utils.StringFormatter;
 import io.github.agusbattista.mercadolibros_springboot.shared.validation.ContainsLetter;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -17,4 +18,14 @@ public record AuthorRequestDTO(
             min = Author.MIN_BIOGRAPHY_LENGTH,
             max = Author.MAX_BIOGRAPHY_LENGTH,
             message = "La biografía debe tener entre {min} y {max} caracteres")
-        String biography) {}
+        String biography) {
+
+  /*
+   * Se ejecuta antes de la validación, para validar los mismos textos que después guarda Author.
+   * Los null se conservan para que los informe @NotBlank.
+   */
+  public AuthorRequestDTO {
+    if (fullName != null) fullName = StringFormatter.normalizeSpaces(fullName);
+    if (biography != null) biography = biography.strip();
+  }
+}

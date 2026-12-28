@@ -41,6 +41,10 @@ public class Genre {
   @Column(nullable = false)
   private boolean deleted = false;
 
+  public static boolean hasLatinLetter(String name) {
+    return StringFormatter.generateCode(name).chars().anyMatch(c -> c >= 'A' && c <= 'Z');
+  }
+
   public Genre(String name) {
     this.assignNameAndCode(name);
   }
@@ -56,21 +60,17 @@ public class Genre {
   private void assignNameAndCode(String rawName) {
     String formattedName = StringFormatter.formatName(rawName);
     this.validateName(formattedName);
-    String generatedCode = StringFormatter.generateCode(formattedName);
-    if (generatedCode.chars().noneMatch(c -> c >= 'A' && c <= 'Z')) {
-      throw new IllegalArgumentException(
-          "El nombre del género debe contener al menos una letra del alfabeto latino");
-    }
     this.name = formattedName;
-    this.code = generatedCode;
+    this.code = StringFormatter.generateCode(formattedName);
   }
 
   private void validateName(String name) {
     if (name.isBlank()) {
       throw new IllegalArgumentException("El nombre del género es obligatorio");
     }
-    if (name.codePoints().noneMatch(Character::isLetter)) {
-      throw new IllegalArgumentException("El nombre del género debe contener al menos una letra");
+    if (!hasLatinLetter(name)) {
+      throw new IllegalArgumentException(
+          "El nombre del género debe contener al menos una letra del alfabeto latino");
     }
     if (name.length() > MAX_NAME_LENGTH) {
       throw new IllegalArgumentException(

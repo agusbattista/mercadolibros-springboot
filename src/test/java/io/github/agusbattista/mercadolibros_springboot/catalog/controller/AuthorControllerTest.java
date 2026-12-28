@@ -2,6 +2,7 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.controller;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.never;
@@ -222,6 +223,60 @@ class AuthorControllerTest {
         .andExpect(jsonPath("$.errors.fullName").exists());
 
     verify(authorService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenBiographyIsTooShortWithoutSpaces_ShouldReturnBadRequestWithField()
+      throws Exception {
+    String requestBody =
+        objectMapper
+            .writeValueAsString(authorRequest)
+            .replace(authorRequest.biography(), "Muy corta" + " ".repeat(20));
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors.length()").value(1))
+        .andExpect(jsonPath("$.errors.biography.length()").value(1));
+
+    verify(authorService, never()).create(any());
+  }
+
+  @Test
+  void create_WhenTextsHaveExtraSpaces_ShouldNormalizeThem() throws Exception {
+    // El JSON se escribe a mano porque el constructor de AuthorRequestDTO ya quitaría los espacios
+    String requestBody =
+        """
+        {
+          "fullName": "  Gabriel   García Márquez ",
+          "biography": "  Premio Nobel de Literatura 1982.  "
+        }
+        """;
+    AuthorRequestDTO expectedRequest =
+        new AuthorRequestDTO("Gabriel García Márquez", "Premio Nobel de Literatura 1982.");
+    when(authorService.create(any(AuthorRequestDTO.class))).thenReturn(authorResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(authorService).create(expectedRequest);
+  }
+
+  @Test
+  void create_WhenFullNameExceedsMaxLengthOnlyBySpaces_ShouldAcceptIt() throws Exception {
+    String longestFullName = "a".repeat(255);
+    String requestBody =
+        objectMapper
+            .writeValueAsString(authorRequest)
+            .replace(authorRequest.fullName(), longestFullName + "  ");
+    when(authorService.create(any(AuthorRequestDTO.class))).thenReturn(authorResponse);
+
+    mockMvc
+        .perform(post(BASE_URL).contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated());
+
+    verify(authorService).create(argThat(request -> longestFullName.equals(request.fullName())));
   }
 
   @Test
