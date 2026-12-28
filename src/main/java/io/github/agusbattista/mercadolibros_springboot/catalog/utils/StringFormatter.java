@@ -16,6 +16,11 @@ public class StringFormatter {
         .collect(Collectors.joining(" "));
   }
 
+  public static String normalizeSpaces(String text) {
+    if (text == null || text.isBlank()) return "";
+    return text.strip().replaceAll("\\s+", " ");
+  }
+
   public static String generateCode(String text) {
     if (text == null || text.isBlank()) return "";
     String uppercaseAndTrimmed = text.trim().toUpperCase();

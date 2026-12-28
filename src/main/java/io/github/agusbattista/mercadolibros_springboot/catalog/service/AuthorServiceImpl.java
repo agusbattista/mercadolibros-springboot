@@ -53,10 +53,10 @@ public class AuthorServiceImpl implements AuthorService {
       return this.findAll(pageable);
     }
     PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
-    String formattedName = StringFormatter.formatName(name);
+    String normalizedName = StringFormatter.normalizeSpaces(name);
     Pageable pageableWithId = SortTieBreaker.addId(pageable);
     return this.toPagedResponse(
-        authorRepository.findByFullNameContainingIgnoreCase(formattedName, pageableWithId),
+        authorRepository.findByFullNameContainingIgnoreCase(normalizedName, pageableWithId),
         pageable);
   }
 
@@ -65,7 +65,7 @@ public class AuthorServiceImpl implements AuthorService {
   public AuthorResponseDTO create(AuthorRequestDTO requestAuthor) {
     Objects.requireNonNull(requestAuthor, "El autor que quiere guardar no puede ser nulo");
     Author newAuthor = authorMapper.toEntity(requestAuthor);
-    newAuthor.setFullName(StringFormatter.formatName(newAuthor.getFullName()));
+    newAuthor.setFullName(StringFormatter.normalizeSpaces(newAuthor.getFullName()));
     return authorMapper.toResponse(authorRepository.save(newAuthor));
   }
 
@@ -76,7 +76,7 @@ public class AuthorServiceImpl implements AuthorService {
     Objects.requireNonNull(author, "El autor no puede ser nulo para realizar la actualización");
     Author existingAuthor = this.getAuthorByUuidOrThrow(uuid, "No se puede actualizar");
     authorMapper.updateEntityFromRequest(author, existingAuthor);
-    existingAuthor.setFullName(StringFormatter.formatName(existingAuthor.getFullName()));
+    existingAuthor.setFullName(StringFormatter.normalizeSpaces(existingAuthor.getFullName()));
     return authorMapper.toResponse(authorRepository.save(existingAuthor));
   }
 

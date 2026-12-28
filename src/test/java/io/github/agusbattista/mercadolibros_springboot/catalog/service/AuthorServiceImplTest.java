@@ -3,6 +3,7 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.entry;
+import static org.mockito.AdditionalAnswers.returnsFirstArg;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -143,14 +144,14 @@ class AuthorServiceImplTest {
     Pageable pageableWithId = PageRequest.of(0, 10, Sort.by("id"));
     Page<Author> authorPage = new PageImpl<>(List.of(author), pageableWithId, 1);
 
-    when(authorRepository.findByFullNameContainingIgnoreCase("García Márquez", pageableWithId))
+    when(authorRepository.findByFullNameContainingIgnoreCase("GarcíA márquez", pageableWithId))
         .thenReturn(authorPage);
 
     PagedResponse<AuthorResponseDTO> result = authorService.findByName(name, pageable);
 
     assertThat(result.content()).hasSize(1);
     assertThat(result.content().getFirst().uuid()).isEqualTo(uuid1);
-    verify(authorRepository).findByFullNameContainingIgnoreCase("García Márquez", pageableWithId);
+    verify(authorRepository).findByFullNameContainingIgnoreCase("GarcíA márquez", pageableWithId);
   }
 
   @Test
@@ -175,20 +176,15 @@ class AuthorServiceImplTest {
   }
 
   @Test
-  void create_WhenValidAuthor_ShouldReturnSavedAuthor() {
-    AuthorRequestDTO request = new AuthorRequestDTO("jorge luis borges", "Escritor argentino.");
-    Author savedAuthor = new Author();
-    savedAuthor.setId(3L);
-    savedAuthor.setUuid(UUID.randomUUID());
-    savedAuthor.setFullName("Jorge Luis Borges");
-    savedAuthor.setBiography("Escritor argentino.");
-
-    when(authorRepository.save(any(Author.class))).thenReturn(savedAuthor);
+  void create_WhenValidAuthor_ShouldSaveNameWithoutExtraSpacesAndKeepCapitalization() {
+    AuthorRequestDTO request =
+        new AuthorRequestDTO("  Antoine de   Saint-Exupéry ", "Escritor y aviador francés.");
+    when(authorRepository.save(any(Author.class))).thenAnswer(returnsFirstArg());
 
     AuthorResponseDTO result = authorService.create(request);
 
-    assertThat(result).isNotNull();
-    assertThat(result.fullName()).isEqualTo("Jorge Luis Borges");
+    assertThat(result.fullName()).isEqualTo("Antoine de Saint-Exupéry");
+    assertThat(result.biography()).isEqualTo("Escritor y aviador francés.");
     verify(authorRepository).save(any(Author.class));
   }
 
@@ -206,25 +202,19 @@ class AuthorServiceImplTest {
   }
 
   @Test
-  void update_WhenAuthorExists_ShouldReturnUpdatedAuthor() {
-    AuthorRequestDTO request = new AuthorRequestDTO("Gabriel Garcia Marquez", "Nueva biografía");
-    Author updatedAuthor = new Author();
-    updatedAuthor.setId(author.getId());
-    updatedAuthor.setUuid(author.getUuid());
-    updatedAuthor.setFullName("Gabriel Garcia Marquez");
-    updatedAuthor.setBiography("Nueva biografía");
-
+  void update_WhenAuthorExists_ShouldSaveNameWithoutExtraSpacesAndKeepCapitalization() {
+    AuthorRequestDTO request =
+        new AuthorRequestDTO(" J.R.R.   Tolkien ", "Escritor y filólogo británico.");
     when(authorRepository.findByUuid(uuid1)).thenReturn(Optional.of(author));
-    when(authorRepository.save(any(Author.class))).thenReturn(updatedAuthor);
+    when(authorRepository.save(any(Author.class))).thenAnswer(returnsFirstArg());
 
     AuthorResponseDTO result = authorService.update(uuid1, request);
 
-    assertThat(result).isNotNull();
     assertThat(result.uuid()).isEqualTo(uuid1);
-    assertThat(result.fullName()).isEqualTo("Gabriel Garcia Marquez");
-    assertThat(result.biography()).isEqualTo("Nueva biografía");
+    assertThat(result.fullName()).isEqualTo("J.R.R. Tolkien");
+    assertThat(result.biography()).isEqualTo("Escritor y filólogo británico.");
     verify(authorRepository).findByUuid(uuid1);
-    verify(authorRepository).save(any(Author.class));
+    verify(authorRepository).save(author);
   }
 
   @Test

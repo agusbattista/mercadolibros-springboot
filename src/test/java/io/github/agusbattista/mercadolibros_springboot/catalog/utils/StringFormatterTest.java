@@ -3,6 +3,9 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.utils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class StringFormatterTest {
 
@@ -40,6 +43,26 @@ class StringFormatterTest {
   void formatName_WhenStringHasMixedCase_ShouldReturnFormattedString() {
     assertThat(StringFormatter.formatName("  cienCIa       FICCIÓN  "))
         .isEqualTo("Ciencia Ficción");
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"   ", "\t \n"})
+  void normalizeSpaces_WhenStringHasNoText_ShouldReturnEmptyString(String text) {
+    assertThat(StringFormatter.normalizeSpaces(text)).isEmpty();
+  }
+
+  @Test
+  void normalizeSpaces_WhenStringHasExtraSpaces_ShouldRemoveThem() {
+    assertThat(StringFormatter.normalizeSpaces(" \t Gabriel   García \t Márquez  "))
+        .isEqualTo("Gabriel García Márquez");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"J.R.R. Tolkien", "Antoine de Saint-Exupéry", "Cormac McCarthy", "bell hooks"})
+  void normalizeSpaces_WhenStringHasNoExtraSpaces_ShouldReturnSameString(String text) {
+    assertThat(StringFormatter.normalizeSpaces(text)).isEqualTo(text);
   }
 
   @Test
