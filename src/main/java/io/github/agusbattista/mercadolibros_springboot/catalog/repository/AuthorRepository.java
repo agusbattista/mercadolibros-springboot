@@ -10,12 +10,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.lang.NonNull;
 
 public interface AuthorRepository extends JpaRepository<Author, Long> {
-
-  @NonNull
-  Page<Author> findAll(@NonNull Pageable pageable);
 
   Optional<Author> findByUuid(UUID uuid);
 
