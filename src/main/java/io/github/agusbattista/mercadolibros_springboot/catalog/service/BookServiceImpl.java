@@ -119,7 +119,7 @@ public class BookServiceImpl implements BookService {
   public void deleteByUuid(UUID uuid) {
     Objects.requireNonNull(uuid, "El UUID no puede ser nulo para intentar la eliminación");
     Book book = this.getBookByUuidOrThrow(uuid, "No se puede eliminar");
-    book.setDeleted(true);
+    book.markAsDeleted();
     bookRepository.save(book);
   }
 
@@ -150,7 +150,7 @@ public class BookServiceImpl implements BookService {
       throw new DuplicateResourceException(
           "Ya existe un libro activo con el ISBN: " + requestBook.isbn());
     } else {
-      existingBook.setDeleted(false);
+      existingBook.restore();
       this.updateBookEntityFromRequest(requestBook, existingBook, genre, authors);
       return bookMapper.toResponse(bookRepository.save(existingBook));
     }

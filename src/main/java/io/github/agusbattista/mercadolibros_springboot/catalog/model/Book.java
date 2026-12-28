@@ -20,11 +20,6 @@ import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "books")
-/*
- * No usar delete()/deleteById() para eliminar libros: antes de ejecutar este UPDATE, Hibernate
- * borra físicamente las filas de book_authors y el libro eliminado perdería sus autores.
- * Para eliminar, marcar con setDeleted(true). Se mantiene solo como resguardo ante un DELETE físico.
- */
 @SQLDelete(sql = "UPDATE books SET deleted = true WHERE id = ?")
 @SQLRestriction("deleted = false")
 @Getter
@@ -49,6 +44,7 @@ public class Book {
    * Los libros eliminados no aparecen en consultas normales.
    */
   @Column(nullable = false)
+  @Setter(AccessLevel.NONE)
   private boolean deleted = false;
 
   @Column(nullable = false)
@@ -100,6 +96,23 @@ public class Book {
 
   @Column(nullable = false, length = 500)
   private String imageUrl;
+
+  public void markAsDeleted() {
+    this.deleted = true;
+  }
+
+  public void restore() {
+    this.deleted = false;
+  }
+
+  /*
+   * Bloquea delete() y deleteById(): aunque @SQLDelete evita borrar el libro, Hibernate borra
+   * físicamente las filas de book_authors y el libro eliminado perdería sus autores.
+   */
+  @PreRemove
+  private void preventRemoval() {
+    throw new UnsupportedOperationException("Para eliminar un libro, usar markAsDeleted()");
+  }
 
   @Override
   public boolean equals(Object o) {

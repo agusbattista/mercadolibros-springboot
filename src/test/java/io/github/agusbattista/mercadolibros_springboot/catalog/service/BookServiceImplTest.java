@@ -176,7 +176,6 @@ class BookServiceImplTest {
     when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
         .thenReturn(List.of(author2, author1));
     Book book = bookMapper.toEntity(bookRequest);
-    book.setDeleted(false);
     when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
         .thenReturn(Optional.of(book));
 
@@ -194,7 +193,7 @@ class BookServiceImplTest {
     when(authorRepository.findAllByUuidIn(bookRequest.authorIds()))
         .thenReturn(List.of(author2, author1));
     Book book = bookMapper.toEntity(bookRequest);
-    book.setDeleted(true);
+    book.markAsDeleted();
     when(bookRepository.findByIsbnIncludingDeleted(bookRequest.isbn()))
         .thenReturn(Optional.of(book));
     when(bookRepository.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -340,7 +339,6 @@ class BookServiceImplTest {
     UUID uuid = UUID.randomUUID();
     Book book = bookMapper.toEntity(bookRequest);
     book.setUuid(uuid);
-    book.setDeleted(false);
     String newIsbn = "9780321247148";
     BookRequestDTO newBookRequest = createNewBookRequestWithIsbn(newIsbn);
     Book otherBook =
@@ -354,7 +352,7 @@ class BookServiceImplTest {
                 "Addison-Wesley Professional",
                 2L,
                 "https://books.google.com/books/publisher/content?id=2H1_DwAAQBAJ&printsec=frontcover&img=1&zoom=4&edge=curl&source=gbs_api"));
-    otherBook.setDeleted(true);
+    otherBook.markAsDeleted();
     Genre techGenre = new Genre("Tecnología");
     ReflectionTestUtils.setField(techGenre, "id", 2L);
     when(genreRepository.findById(newBookRequest.genreId())).thenReturn(Optional.of(techGenre));

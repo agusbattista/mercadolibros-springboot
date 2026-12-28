@@ -278,7 +278,7 @@ class BookRepositoryTest {
 
   @Test
   void findByIsbnIncludingDeleted_WhenBookIsDeleted_ShouldReturnBook() {
-    book1.setDeleted(true);
+    book1.markAsDeleted();
     entityManager.merge(book1);
     entityManager.flush();
     Optional<Book> found = bookRepository.findByIsbnIncludingDeleted("9786073155731");
@@ -307,7 +307,7 @@ class BookRepositoryTest {
 
   @Test
   void countAllIncludingDeleted_WhenOneBookIsSoftDeleted_ShouldStillReturnThree() {
-    book3.setDeleted(true);
+    book3.markAsDeleted();
     bookRepository.save(book3);
     entityManager.flush();
 
@@ -316,7 +316,7 @@ class BookRepositoryTest {
 
   @Test
   void count_WhenOneBookIsSoftDeleted_ShouldReturnTwo() {
-    book3.setDeleted(true);
+    book3.markAsDeleted();
     bookRepository.save(book3);
     entityManager.flush();
     entityManager.clear();
@@ -377,7 +377,7 @@ class BookRepositoryTest {
     Genre genreTech = new Genre("Tecnología");
     entityManager.persist(genreTech);
     Book techBook = this.saveNewTechBook(genreTech);
-    techBook.setDeleted(true);
+    techBook.markAsDeleted();
     entityManager.persist(techBook);
     entityManager.flush();
 
@@ -451,7 +451,7 @@ class BookRepositoryTest {
   @Test
   void countByAuthorIdIncludingDeleted_WhenBookIsSoftDeleted_ShouldStillCountIt() {
     Long authorId = book1.getAuthors().getFirst().getId();
-    book1.setDeleted(true);
+    book1.markAsDeleted();
     bookRepository.save(book1);
     entityManager.flush();
 
@@ -463,7 +463,7 @@ class BookRepositoryTest {
     book1.setAuthors(this.persistAuthors("Zeta", "Alfa", "Media"));
     entityManager.flush();
 
-    book1.setDeleted(true);
+    book1.markAsDeleted();
     bookRepository.save(book1);
     entityManager.flush();
     entityManager.clear();
@@ -473,6 +473,14 @@ class BookRepositoryTest {
     assertThat(deleted.getAuthors())
         .extracting(Author::getFullName)
         .containsExactly("Zeta", "Alfa", "Media");
+  }
+
+  @Test
+  void delete_ShouldBeRejectedAndKeepBookWithItsAuthors() {
+    assertThatThrownBy(() -> bookRepository.delete(book1))
+        .isInstanceOf(UnsupportedOperationException.class);
+
+    assertThat(this.findAuthorNames(book1)).containsExactly("George R. R. Martin");
   }
 
   @Test
@@ -502,12 +510,12 @@ class BookRepositoryTest {
   void restore_WhenAuthorsAreReplaced_ShouldKeepOnlyNewAuthorsInOrder() {
     List<Author> authors = this.persistAuthors("Zeta", "Alfa", "Media");
     book1.setAuthors(new ArrayList<>(List.of(authors.get(0), authors.get(1))));
-    book1.setDeleted(true);
+    book1.markAsDeleted();
     entityManager.flush();
     entityManager.clear();
 
     Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn()).orElseThrow();
-    deleted.setDeleted(false);
+    deleted.restore();
     deleted.setAuthors(new ArrayList<>(List.of(authors.get(1), authors.get(2))));
     bookRepository.save(deleted);
 

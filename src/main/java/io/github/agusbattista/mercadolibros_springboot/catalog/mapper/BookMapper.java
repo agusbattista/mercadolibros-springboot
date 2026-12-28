@@ -17,7 +17,6 @@ public interface BookMapper {
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "uuid", ignore = true)
-  @Mapping(target = "deleted", ignore = true)
   @Mapping(target = "genre", ignore = true)
   @Mapping(target = "authors", ignore = true)
   Book toEntity(BookRequestDTO request);
