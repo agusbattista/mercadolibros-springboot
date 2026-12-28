@@ -458,6 +458,39 @@ class BookServiceImplTest {
   }
 
   @Test
+  void findBooksByCriteria_WhenFiltersHaveExtraSpaces_ShouldRemoveThem() {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findBooksByCriteria(
+            "el hobbit", "J.R.R. Tolkien", "Ciencia Ficción", "Plaza & Janés", pageableWithId))
+        .thenReturn(new PageImpl<>(List.of(this.createBook()), pageableWithId, 1));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria(
+            " el   hobbit ",
+            "J.R.R.  Tolkien ",
+            " ciencia  ficción",
+            "\tPlaza & \t Janés",
+            pageable);
+
+    assertThat(response.content()).hasSize(1);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"", "   ", "\t \n"})
+  void findBooksByCriteria_WhenFiltersAreBlank_ShouldNotFilter(String filter) {
+    Pageable pageable = PageRequest.of(0, 5);
+    Pageable pageableWithId = PageRequest.of(0, 5, Sort.by("id"));
+    when(bookRepository.findBooksByCriteria(null, null, null, null, pageableWithId))
+        .thenReturn(new PageImpl<>(List.of(this.createBook()), pageableWithId, 1));
+
+    PagedResponse<BookResponseDTO> response =
+        bookService.findBooksByCriteria(filter, filter, filter, filter, pageable);
+
+    assertThat(response.content()).hasSize(1);
+  }
+
+  @Test
   void findAll_SortedByAuthors_ShouldSortByMainAuthorAndReportRequestedSort() {
     Pageable requested =
         PageRequest.of(1, 5, Sort.by(Sort.Order.desc("authors"), Sort.Order.asc("price")));

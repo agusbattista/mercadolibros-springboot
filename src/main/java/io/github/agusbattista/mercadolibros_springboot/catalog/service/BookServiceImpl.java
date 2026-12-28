@@ -76,7 +76,11 @@ public class BookServiceImpl implements BookService {
     Pageable pageableWithId = SortTieBreaker.addId(this.toEntitySort(pageable));
     return this.toPagedResponse(
         bookRepository.findBooksByCriteria(
-            title, authors, formattedGenre, publisher, pageableWithId),
+            this.normalizeFilter(title),
+            this.normalizeFilter(authors),
+            formattedGenre,
+            this.normalizeFilter(publisher),
+            pageableWithId),
         pageable);
   }
 
@@ -130,6 +134,10 @@ public class BookServiceImpl implements BookService {
     Book book = this.getBookByUuidOrThrow(uuid, "No se puede eliminar");
     book.markAsDeleted();
     bookRepository.save(book);
+  }
+
+  private String normalizeFilter(String filter) {
+    return (filter != null && !filter.isBlank()) ? StringFormatter.normalizeSpaces(filter) : null;
   }
 
   private Genre getGenreOrThrow(Long genreId, String errorMessagePrefix) {

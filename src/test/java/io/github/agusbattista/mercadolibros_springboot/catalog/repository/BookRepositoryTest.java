@@ -14,6 +14,8 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
@@ -181,6 +183,44 @@ class BookRepositoryTest {
     Page<Book> foundByPublisher =
         bookRepository.findBooksByCriteria(null, null, null, "jANés", Pageable.unpaged());
     assertThat(foundByPublisher.getContent()).hasSize(2);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"%", "_", "\\", "100% J", "a_2"})
+  void findBooksByCriteria_WhenFilterHasSpecialCharacters_ShouldSearchThemAsText(String filter) {
+    Book book = this.persistBookWithSpecialCharacters();
+    Pageable pageable = PageRequest.of(0, 1);
+
+    Page<Book> foundByTitle =
+        bookRepository.findBooksByCriteria(filter, null, null, null, pageable);
+    Page<Book> foundByAuthor =
+        bookRepository.findBooksByCriteria(null, filter, null, null, pageable);
+    Page<Book> foundByPublisher =
+        bookRepository.findBooksByCriteria(null, null, null, filter, pageable);
+
+    assertThat(List.of(foundByTitle, foundByAuthor, foundByPublisher))
+        .allSatisfy(found -> {
+          assertThat(found.getContent()).containsExactly(book);
+          assertThat(found.getTotalElements()).isEqualTo(1);
+        });
+  }
+
+  private Book persistBookWithSpecialCharacters() {
+    String text = "100% Java_25 \\ Spring";
+    Book book =
+        Book.builder()
+            .isbn("9780321247148")
+            .title(text)
+            .authors(this.persistAuthors(text))
+            .price(new BigDecimal("10.00"))
+            .description("Libro con caracteres especiales en sus textos.")
+            .publisher(text)
+            .genre(book1.getGenre())
+            .imageUrl("https://example.com/java.jpg")
+            .build();
+    entityManager.persist(book);
+    entityManager.flush();
+    return book;
   }
 
   @Test

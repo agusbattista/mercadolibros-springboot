@@ -28,11 +28,14 @@ public interface BookRepository extends JpaRepository<Book, Long> {
   @Query(
       """
       SELECT b FROM Book b WHERE
-      (:title IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :title, '%'))) AND
+      (:title IS NULL OR LOWER(b.title)
+        LIKE LOWER(CONCAT('%', :#{escape(#title ?: '')}, '%')) ESCAPE :#{escapeCharacter()}) AND
       (:authors IS NULL OR EXISTS (
-        SELECT 1 FROM b.authors a WHERE LOWER(a.fullName) LIKE LOWER(CONCAT('%', :authors, '%')))) AND
+        SELECT 1 FROM b.authors a WHERE LOWER(a.fullName)
+          LIKE LOWER(CONCAT('%', :#{escape(#authors ?: '')}, '%')) ESCAPE :#{escapeCharacter()})) AND
       (:genre IS NULL OR (b.genre.name) = (:genre)) AND
-      (:publisher IS NULL OR LOWER(b.publisher) LIKE LOWER(CONCAT('%', :publisher, '%')))
+      (:publisher IS NULL OR LOWER(b.publisher)
+        LIKE LOWER(CONCAT('%', :#{escape(#publisher ?: '')}, '%')) ESCAPE :#{escapeCharacter()})
       """)
   Page<Book> findBooksByCriteria(
       @Param("title") String title,
