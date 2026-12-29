@@ -37,7 +37,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BookServiceImpl implements BookService {
 
-  private static final String NOT_FOUND_MESSAGE = " no encontrado";
   private static final String AUTHORS_SORT = "authors";
   private static final String MAIN_AUTHOR_SORT = "mainAuthorName";
   private static final List<String> ALLOWED_SORT_FIELDS =
@@ -146,7 +145,7 @@ public class BookServiceImpl implements BookService {
         .findById(genreId)
         .orElseThrow(() ->
             new ResourceNotFoundException(
-                errorMessagePrefix + ". Género con ID: " + genreId + NOT_FOUND_MESSAGE));
+                errorMessagePrefix + ". Género con ID: " + genreId + " no encontrado"));
   }
 
   private List<Author> getAuthorsOrThrow(List<UUID> authorIds, String errorMessagePrefix) {
@@ -203,7 +202,7 @@ public class BookServiceImpl implements BookService {
   }
 
   private String buildUuidNotFoundMessage(UUID uuid) {
-    return "Libro con UUID: " + uuid + NOT_FOUND_MESSAGE;
+    return "Libro con UUID: " + uuid + " no encontrado";
   }
 
   // "authors" es una lista y no se puede usar en un ORDER BY. Se ordena por el autor principal

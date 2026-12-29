@@ -28,7 +28,6 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RequiredArgsConstructor
 public class GenreController {
 
-  private static final String NOT_FOUND_MESSAGE = " no encontrado";
   private final GenreService genreService;
 
   @GetMapping
@@ -42,7 +41,7 @@ public class GenreController {
         genreService
             .findById(id)
             .orElseThrow(
-                () -> new ResourceNotFoundException("Género con ID: " + id + NOT_FOUND_MESSAGE));
+                () -> new ResourceNotFoundException("Género con ID: " + id + " no encontrado"));
     return ResponseEntity.ok(genre);
   }
 
@@ -52,7 +51,7 @@ public class GenreController {
         genreService
             .findByCode(code)
             .orElseThrow(() ->
-                new ResourceNotFoundException("Género con código: " + code + NOT_FOUND_MESSAGE));
+                new ResourceNotFoundException("Género con código: " + code + " no encontrado"));
     return ResponseEntity.ok(genre);
   }
 
@@ -62,7 +61,7 @@ public class GenreController {
         genreService
             .findByName(name)
             .orElseThrow(() ->
-                new ResourceNotFoundException("Género con nombre: " + name + NOT_FOUND_MESSAGE));
+                new ResourceNotFoundException("Género con nombre: " + name + " no encontrado"));
     return ResponseEntity.ok(genre);
   }
 
