@@ -64,6 +64,19 @@ class GenreTest {
         .isNotBlank();
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"Fantasía", "  cienCIa   FICCIÓN ", "GROẞSTADT"})
+  void codeFor_WhenNameIsValid_ShouldReturnSameCodeAsGenre(String name) {
+    assertThat(Genre.codeFor(name)).isEqualTo(new Genre(name).getCode());
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"   ", "日本"})
+  void codeFor_WhenNameHasNoLatinLettersOrDigits_ShouldReturnEmptyString(String name) {
+    assertThat(Genre.codeFor(name)).isEmpty();
+  }
+
   @Test
   void rename_WhenNameIsValid_ShouldUpdateNameAndCode() {
     Genre genre = new Genre("Fantasía");

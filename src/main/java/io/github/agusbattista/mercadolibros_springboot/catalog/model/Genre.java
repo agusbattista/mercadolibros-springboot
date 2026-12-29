@@ -46,6 +46,10 @@ public class Genre {
     return StringFormatter.generateCode(name).chars().anyMatch(c -> c >= 'A' && c <= 'Z');
   }
 
+  public static String codeFor(String name) {
+    return StringFormatter.generateCode(StringFormatter.formatName(name));
+  }
+
   public Genre(String name) {
     this.assignNameAndCode(name);
   }

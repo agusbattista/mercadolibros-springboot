@@ -84,7 +84,7 @@ public class GenreServiceImpl implements GenreService {
     Objects.requireNonNull(id, "El ID no puede ser nulo para realizar la actualización");
     Objects.requireNonNull(genre, "El género que quiere actualizar no puede ser nulo");
     Genre existingGenre = this.getGenreByIdOrThrow(id, "No se puede actualizar");
-    String newCode = new Genre(genre.name()).getCode();
+    String newCode = Genre.codeFor(genre.name());
     if (!existingGenre.getCode().equals(newCode)) {
       this.checkNameIsUniqueOrThrow(id, newCode);
     }
