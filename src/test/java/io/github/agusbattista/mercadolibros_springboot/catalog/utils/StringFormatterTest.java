@@ -46,6 +46,24 @@ class StringFormatterTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = {"\u00A0", " \u00A0\u202F "})
+  void formatName_WhenStringHasOnlyUnicodeSpaces_ShouldReturnEmptyString(String text) {
+    assertThat(StringFormatter.formatName(text)).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "ciencia\u00A0ficción", // espacio duro
+        "ciencia\u202Fficción", // espacio duro angosto
+        "ciencia \u00A0 ficción",
+        "\u00A0ciencia ficción\u00A0"
+      })
+  void formatName_WhenStringHasUnicodeSpaces_ShouldReturnFormattedString(String text) {
+    assertThat(StringFormatter.formatName(text)).isEqualTo("Ciencia Ficción");
+  }
+
+  @ParameterizedTest
   @NullAndEmptySource
   @ValueSource(strings = {"   ", "\t \n", "\u00A0", " \u00A0\u202F "})
   void normalizeSpaces_WhenStringHasNoText_ShouldReturnEmptyString(String text) {

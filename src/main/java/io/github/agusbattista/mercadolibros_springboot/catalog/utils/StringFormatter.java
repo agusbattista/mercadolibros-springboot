@@ -9,9 +9,9 @@ public class StringFormatter {
   private StringFormatter() {}
 
   public static String formatName(String text) {
-    if (text == null || text.isBlank()) return "";
-    return Arrays.stream(text.trim().toLowerCase().split("\\s+"))
-        .filter(word -> !word.isBlank())
+    String normalizedText = normalizeSpaces(text);
+    if (normalizedText.isEmpty()) return "";
+    return Arrays.stream(normalizedText.toLowerCase().split(" "))
         .map(word -> word.substring(0, 1).toUpperCase() + word.substring(1))
         .collect(Collectors.joining(" "));
   }
