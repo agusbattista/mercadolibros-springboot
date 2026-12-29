@@ -10,13 +10,12 @@ import java.util.List;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class BookTest {
 
-  private static final String ISBN = "9788466357562";
+  private static final Isbn ISBN = new Isbn("9788466357562");
   private static final String TITLE = "Rayuela";
   private static final BigDecimal PRICE = new BigDecimal("33.99");
   private static final String DESCRIPTION = "Novela que se puede leer en distintos órdenes.";
@@ -46,14 +45,12 @@ class BookTest {
   void build_WhenTextsHaveExtraSpaces_ShouldRemoveThem() {
     Book book =
         this.validBook()
-            .isbn(" " + ISBN + " ")
             .title("  Cien   años de soledad ")
             .description("  " + DESCRIPTION + " \n")
             .publisher(" Editorial   Sudamericana ")
             .imageUrl(" " + IMAGE_URL + " ")
             .build();
 
-    assertThat(book.getIsbn()).isEqualTo(ISBN);
     assertThat(book.getTitle()).isEqualTo("Cien años de soledad");
     assertThat(book.getDescription()).isEqualTo(DESCRIPTION);
     assertThat(book.getPublisher()).isEqualTo(PUBLISHER);
@@ -124,8 +121,9 @@ class BookTest {
   void changeMethods_WhenDataIsValid_ShouldUpdateBook() {
     Book book = this.validBook().build();
     Genre newGenre = new Genre("Cuentos");
+    Isbn newIsbn = new Isbn("9780321247148");
 
-    book.changeIsbn("9780321247148");
+    book.changeIsbn(newIsbn);
     book.changeTitle("  Final   del juego ");
     book.changePrice(new BigDecimal("10.00"));
     book.changeDescription(" Libro de cuentos de Julio Cortázar. ");
@@ -133,7 +131,7 @@ class BookTest {
     book.changeGenre(newGenre);
     book.changeImageUrl("https://example.com/final.jpg");
 
-    assertThat(book.getIsbn()).isEqualTo("9780321247148");
+    assertThat(book.getIsbn()).isEqualTo(newIsbn);
     assertThat(book.getTitle()).isEqualTo("Final del juego");
     assertThat(book.getPrice()).isEqualTo("10.00");
     assertThat(book.getDescription()).isEqualTo("Libro de cuentos de Julio Cortázar.");
@@ -142,63 +140,11 @@ class BookTest {
     assertThat(book.getImageUrl()).isEqualTo("https://example.com/final.jpg");
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"978-0-321-24714-8", "978 0321247148", "9780321247148"})
-  void changeIsbn_WhenIsbnHasSeparators_ShouldRemoveThem(String isbn) {
+  @Test
+  void changeIsbn_WhenIsbnIsNull_ShouldThrowAndKeepPreviousIsbn() {
     Book book = this.validBook().build();
 
-    book.changeIsbn(isbn);
-
-    assertThat(book.getIsbn()).isEqualTo("9780321247148");
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"9780321247148", "9791090636071", "0201633612", "080442957X"})
-  void changeIsbn_WhenIsbnIsValid_ShouldUpdateIsbn(String isbn) {
-    Book book = this.validBook().build();
-
-    book.changeIsbn(isbn);
-
-    assertThat(book.getIsbn()).isEqualTo(isbn);
-  }
-
-  @ParameterizedTest
-  @NullAndEmptySource
-  @ValueSource(
-      strings = {
-        "   ",
-        "---",
-        "abc9780321247148",
-        "978032124714",
-        "97803212471480",
-        "978032124714X",
-        "08044X9570",
-        "978_0321247148"
-      })
-  void changeIsbn_WhenIsbnIsInvalid_ShouldThrowAndKeepPreviousIsbn(String isbn) {
-    Book book = this.validBook().build();
-
-    this.assertIsRejected(() -> book.changeIsbn(isbn));
-
-    assertThat(book.getIsbn()).isEqualTo(ISBN);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"9770321247149", "0000000000000"})
-  void changeIsbn_WhenPrefixIsInvalid_ShouldThrowAndKeepPreviousIsbn(String isbn) {
-    Book book = this.validBook().build();
-
-    this.assertIsRejected(() -> book.changeIsbn(isbn));
-
-    assertThat(book.getIsbn()).isEqualTo(ISBN);
-  }
-
-  @ParameterizedTest
-  @ValueSource(strings = {"9780321247149", "9791090636072", "0201633613", "0804429570"})
-  void changeIsbn_WhenCheckDigitIsWrong_ShouldThrowAndKeepPreviousIsbn(String isbn) {
-    Book book = this.validBook().build();
-
-    this.assertIsRejected(() -> book.changeIsbn(isbn));
+    this.assertIsRejected(() -> book.changeIsbn(null));
 
     assertThat(book.getIsbn()).isEqualTo(ISBN);
   }

@@ -14,6 +14,7 @@ import io.github.agusbattista.mercadolibros_springboot.catalog.mapper.GenreMappe
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
@@ -92,18 +93,19 @@ class BookServiceImplTest {
   void findByIsbn_WhenIsbnExists_ShouldReturnBook() {
     String isbn = bookRequest.isbn();
     Book book = this.createBook();
-    when(bookRepository.findByIsbn(isbn)).thenReturn(Optional.of(book));
+    when(bookRepository.findByIsbn(new Isbn(isbn))).thenReturn(Optional.of(book));
 
     Optional<BookResponseDTO> result = bookService.findByIsbn(isbn);
 
     assertThat(result).isPresent();
     assertThat(result.get().isbn()).isEqualTo(isbn);
-    verify(bookRepository).findByIsbn(isbn);
+    verify(bookRepository).findByIsbn(new Isbn(isbn));
   }
 
   @Test
   void findByIsbn_WhenIsbnHasHyphens_ShouldSearchWithoutThem() {
-    when(bookRepository.findByIsbn(bookRequest.isbn())).thenReturn(Optional.of(this.createBook()));
+    when(bookRepository.findByIsbn(new Isbn(bookRequest.isbn())))
+        .thenReturn(Optional.of(this.createBook()));
 
     Optional<BookResponseDTO> result = bookService.findByIsbn(ISBN_WITH_HYPHENS);
 
@@ -113,13 +115,21 @@ class BookServiceImplTest {
 
   @Test
   void findByIsbn_WhenIsbnDoesNotExist_ShouldReturnEmptyOptional() {
-    String isbn = "0000000000000";
-    when(bookRepository.findByIsbn(isbn)).thenReturn(Optional.empty());
+    String isbn = "9780321247148";
+    when(bookRepository.findByIsbn(new Isbn(isbn))).thenReturn(Optional.empty());
 
     Optional<BookResponseDTO> result = bookService.findByIsbn(isbn);
 
     assertThat(result).isEmpty();
-    verify(bookRepository).findByIsbn(isbn);
+    verify(bookRepository).findByIsbn(new Isbn(isbn));
+  }
+
+  @Test
+  void findByIsbn_WhenIsbnIsInvalid_ShouldThrowIllegalArgumentException() {
+    assertThatThrownBy(() -> bookService.findByIsbn("0000000000000"))
+        .isInstanceOf(IllegalArgumentException.class);
+
+    verifyNoInteractions(bookRepository);
   }
 
   @Test
@@ -320,7 +330,7 @@ class BookServiceImplTest {
     UUID uuid = UUID.randomUUID();
     Book book =
         Book.builder()
-            .isbn(bookRequest.isbn())
+            .isbn(new Isbn(bookRequest.isbn()))
             .title("Título anterior")
             .authors(List.of(author2))
             .price(new BigDecimal("1.00"))
@@ -395,7 +405,7 @@ class BookServiceImplTest {
     String newIsbn = "9780321247148";
     BookRequestDTO newBookRequest = createNewBookRequestWithIsbn(newIsbn);
     Book otherBook = this.createBook();
-    otherBook.changeIsbn(newIsbn);
+    otherBook.changeIsbn(new Isbn(newIsbn));
     otherBook.markAsDeleted();
     Genre techGenre = new Genre("Tecnología");
     ReflectionTestUtils.setField(techGenre, "id", 2L);
@@ -626,7 +636,7 @@ class BookServiceImplTest {
 
   private Book createBook() {
     return Book.builder()
-        .isbn(bookRequest.isbn())
+        .isbn(new Isbn(bookRequest.isbn()))
         .title(bookRequest.title())
         .authors(List.of(author1, author2))
         .price(bookRequest.price())

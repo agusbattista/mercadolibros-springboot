@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
@@ -42,7 +43,7 @@ class BookRepositoryTest {
 
     book1 =
         Book.builder()
-            .isbn("9786073155731")
+            .isbn(new Isbn("9786073155731"))
             .title("Canción de Hielo y Fuego (Colección)")
             .authors(this.persistAuthors("George R. R. Martin"))
             .price(new BigDecimal("33.99"))
@@ -57,7 +58,7 @@ class BookRepositoryTest {
 
     book2 =
         Book.builder()
-            .isbn("9788445073728")
+            .isbn(new Isbn("9788445073728"))
             .title("La Comunidad del Anillo")
             .authors(this.persistAuthors("J. R. R. Tolkien"))
             .price(new BigDecimal("12.99"))
@@ -71,7 +72,7 @@ class BookRepositoryTest {
 
     book3 =
         Book.builder()
-            .isbn("9788401337208")
+            .isbn(new Isbn("9788401337208"))
             .title("El nombre del viento")
             .authors(this.persistAuthors("Patrick Rothfuss"))
             .price(new BigDecimal("17.99"))
@@ -209,7 +210,7 @@ class BookRepositoryTest {
     String text = "100% Java_25 \\ Spring";
     Book book =
         Book.builder()
-            .isbn("9780321247148")
+            .isbn(new Isbn("9780321247148"))
             .title(text)
             .authors(this.persistAuthors(text))
             .price(new BigDecimal("10.00"))
@@ -271,7 +272,7 @@ class BookRepositoryTest {
 
     Book distractorBook =
         Book.builder()
-            .isbn("9789878000978")
+            .isbn(new Isbn("9789878000978"))
             .title("Libro de Cocina")
             .authors(this.persistAuthors("Chef X"))
             .price(new BigDecimal("10.00"))
@@ -298,7 +299,7 @@ class BookRepositoryTest {
 
     Book book4 =
         Book.builder()
-            .isbn("9788466353779")
+            .isbn(new Isbn("9788466353779"))
             .title("Dune")
             .authors(this.persistAuthors("Frank Herbert"))
             .price(new BigDecimal("14.99"))
@@ -382,7 +383,7 @@ class BookRepositoryTest {
   private Book saveNewTechBook(Genre genre3) {
     Book book =
         Book.builder()
-            .isbn("9780134757599")
+            .isbn(new Isbn("9780134757599"))
             .title("Refactoring")
             .authors(this.persistAuthors("Martin Fowler"))
             .price(new BigDecimal("57.99"))
@@ -537,7 +538,7 @@ class BookRepositoryTest {
     entityManager.clear();
 
     assertThat(bookRepository.findByUuid(book1.getUuid())).isEmpty();
-    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn()).orElseThrow();
+    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn().value()).orElseThrow();
     assertThat(deleted.getAuthors())
         .extracting(Author::getFullName)
         .containsExactly("Zeta", "Alfa", "Media");
@@ -582,7 +583,7 @@ class BookRepositoryTest {
     entityManager.flush();
     entityManager.clear();
 
-    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn()).orElseThrow();
+    Book deleted = bookRepository.findByIsbnIncludingDeleted(book1.getIsbn().value()).orElseThrow();
     deleted.restore();
     deleted.replaceAuthors(List.of(authors.get(1), authors.get(2)));
     bookRepository.save(deleted);

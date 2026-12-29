@@ -1,6 +1,7 @@
 package io.github.agusbattista.mercadolibros_springboot.catalog.repository;
 
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.NonNull;
@@ -22,7 +23,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
   Optional<Book> findByUuid(UUID uuid);
 
   @EntityGraph(attributePaths = {"genre"})
-  Optional<Book> findByIsbn(String isbn);
+  Optional<Book> findByIsbn(Isbn isbn);
 
   @EntityGraph(attributePaths = {"genre"})
   @Query(

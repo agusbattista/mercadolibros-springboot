@@ -6,6 +6,7 @@ import io.github.agusbattista.mercadolibros_springboot.catalog.mapper.BookMapper
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
@@ -62,9 +63,7 @@ public class BookServiceImpl implements BookService {
   @Override
   public Optional<BookResponseDTO> findByIsbn(String isbn) {
     Objects.requireNonNull(isbn, "El ISBN no puede ser nulo para realizar la búsqueda");
-    return bookRepository
-        .findByIsbn(StringFormatter.normalizeIsbn(isbn))
-        .map(bookMapper::toResponse);
+    return bookRepository.findByIsbn(new Isbn(isbn)).map(bookMapper::toResponse);
   }
 
   @Override
@@ -91,14 +90,15 @@ public class BookServiceImpl implements BookService {
     Genre genre = this.getGenreOrThrow(requestBook.genreId(), "No se puede crear el libro");
     List<Author> authors =
         this.getAuthorsOrThrow(requestBook.authorIds(), "No se puede crear el libro");
-    Optional<Book> optionalBook = bookRepository.findByIsbnIncludingDeleted(requestBook.isbn());
+    Isbn isbn = new Isbn(requestBook.isbn());
+    Optional<Book> optionalBook = bookRepository.findByIsbnIncludingDeleted(isbn.value());
     if (optionalBook.isPresent()) {
       Book existingBook = optionalBook.get();
       return this.restoreAndUpdateBookOrThrow(requestBook, existingBook, genre, authors);
     }
     Book newBook =
         Book.builder()
-            .isbn(requestBook.isbn())
+            .isbn(isbn)
             .title(requestBook.title())
             .authors(authors)
             .price(requestBook.price())
@@ -120,8 +120,9 @@ public class BookServiceImpl implements BookService {
     List<Author> authors =
         this.getAuthorsOrThrow(requestBook.authorIds(), "No se puede actualizar el libro");
     Book existingBook = this.getBookByUuidOrThrow(uuid, "No se puede actualizar el libro");
-    if (!existingBook.getIsbn().equals(requestBook.isbn())) {
-      this.checkIsbnIsUniqueOrThrow(requestBook.isbn());
+    Isbn requestedIsbn = new Isbn(requestBook.isbn());
+    if (!existingBook.getIsbn().equals(requestedIsbn)) {
+      this.checkIsbnIsUniqueOrThrow(requestedIsbn);
     }
     this.updateBookFromRequest(requestBook, existingBook, genre, authors);
     return bookMapper.toResponse(bookRepository.save(existingBook));
@@ -183,7 +184,7 @@ public class BookServiceImpl implements BookService {
 
   private void updateBookFromRequest(
       BookRequestDTO requestBook, Book existingBook, Genre genre, List<Author> authors) {
-    existingBook.changeIsbn(requestBook.isbn());
+    existingBook.changeIsbn(new Isbn(requestBook.isbn()));
     existingBook.changeTitle(requestBook.title());
     existingBook.replaceAuthors(authors);
     existingBook.changePrice(requestBook.price());
@@ -193,8 +194,8 @@ public class BookServiceImpl implements BookService {
     existingBook.changeImageUrl(requestBook.imageUrl());
   }
 
-  private void checkIsbnIsUniqueOrThrow(String isbn) {
-    Optional<Book> duplicateCandidate = bookRepository.findByIsbnIncludingDeleted(isbn);
+  private void checkIsbnIsUniqueOrThrow(Isbn isbn) {
+    Optional<Book> duplicateCandidate = bookRepository.findByIsbnIncludingDeleted(isbn.value());
     if (duplicateCandidate.isPresent()) {
       throw new DuplicateResourceException(
           "No se puede actualizar. El ISBN: " + isbn + " ya pertenece a otro libro");

@@ -3,6 +3,7 @@ package io.github.agusbattista.mercadolibros_springboot.catalog.loader;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
 import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.AuthorRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRepository;
 import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
@@ -108,7 +109,7 @@ public class BookDataLoader implements CommandLineRunner {
     return seedBooks.stream()
         .map(seed ->
             Book.builder()
-                .isbn(seed.isbn())
+                .isbn(new Isbn(seed.isbn()))
                 .title(seed.title())
                 .authors(
                     seed.authors().stream()
