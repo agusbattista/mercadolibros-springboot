@@ -1,0 +1,126 @@
+package io.github.agusbattista.mercadolibros_springboot.catalog.loader;
+
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Author;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Book;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Genre;
+import io.github.agusbattista.mercadolibros_springboot.catalog.model.Isbn;
+import io.github.agusbattista.mercadolibros_springboot.catalog.repository.AuthorRepository;
+import io.github.agusbattista.mercadolibros_springboot.catalog.repository.BookRepository;
+import io.github.agusbattista.mercadolibros_springboot.catalog.repository.GenreRepository;
+import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+@ConditionalOnBooleanProperty(name = "app.data-loader.enabled", matchIfMissing = true)
+@RequiredArgsConstructor
+@Slf4j
+public class BookDataLoader implements CommandLineRunner {
+
+  private final BookRepository bookRepository;
+  private final GenreRepository genreRepository;
+  private final AuthorRepository authorRepository;
+  private final ObjectMapper objectMapper;
+
+  private record AuthorSeedDTO(String fullName, String biography) {}
+
+  private record BookSeedDTO(
+      String isbn,
+      String title,
+      List<AuthorSeedDTO> authors,
+      BigDecimal price,
+      String description,
+      String publisher,
+      String genre,
+      String imageUrl) {}
+
+  @Override
+  @Transactional
+  public void run(String @NonNull ... args) throws Exception {
+    if (bookRepository.countAllIncludingDeleted() == 0) {
+      log.info("Iniciando la carga de datos de prueba desde /data/books.json...");
+      this.loadBooksFromJson();
+    } else {
+      log.info("La base de datos ya contiene libros. Se omite la carga inicial");
+    }
+  }
+
+  private void loadBooksFromJson() {
+    InputStream inputStream = getClass().getResourceAsStream("/data/books.json");
+    List<BookSeedDTO> seedBooks = objectMapper.readValue(inputStream, new TypeReference<>() {});
+    Map<String, Genre> genreMap = this.saveGenres(seedBooks);
+    Map<String, Author> authorMap = this.saveAuthors(seedBooks);
+    List<Book> books = this.createBookList(seedBooks, genreMap, authorMap);
+    bookRepository.saveAll(books);
+    log.info(
+        "Carga exitosa de {} géneros, {} autores y {} libros guardados en la base de datos",
+        genreMap.size(),
+        authorMap.size(),
+        books.size());
+  }
+
+  @NonNull
+  private Map<String, Genre> saveGenres(List<BookSeedDTO> seedBooks) {
+    Map<String, Genre> genreMap = new HashMap<>();
+    seedBooks.forEach(seed -> {
+      if (!genreMap.containsKey(seed.genre())) {
+        genreMap.put(seed.genre(), this.getOrCreateGenre(seed.genre()));
+      }
+    });
+    return genreMap;
+  }
+
+  @NonNull
+  private Genre getOrCreateGenre(String name) {
+    Genre newGenre = new Genre(name);
+    return genreRepository
+        .findByCode(newGenre.getCode())
+        .orElseGet(() -> genreRepository.save(newGenre));
+  }
+
+  @NonNull
+  private Map<String, Author> saveAuthors(List<BookSeedDTO> seedBooks) {
+    Map<String, Author> authorMap = new HashMap<>();
+    seedBooks.stream()
+        .flatMap(seed -> seed.authors().stream())
+        .forEach(seed -> authorMap.computeIfAbsent(seed.fullName(), name -> this.saveAuthor(seed)));
+    return authorMap;
+  }
+
+  @NonNull
+  private Author saveAuthor(AuthorSeedDTO seed) {
+    return authorRepository.save(new Author(seed.fullName(), seed.biography()));
+  }
+
+  @NonNull
+  private List<Book> createBookList(
+      List<BookSeedDTO> seedBooks, Map<String, Genre> genreMap, Map<String, Author> authorMap) {
+    return seedBooks.stream()
+        .map(seed ->
+            Book.builder()
+                .isbn(new Isbn(seed.isbn()))
+                .title(seed.title())
+                .authors(
+                    seed.authors().stream()
+                        .map(author -> authorMap.get(author.fullName()))
+                        .toList())
+                .price(seed.price())
+                .description(seed.description())
+                .publisher(seed.publisher())
+                .genre(genreMap.get(seed.genre()))
+                .imageUrl(seed.imageUrl())
+                .build())
+        .toList();
+  }
+}
