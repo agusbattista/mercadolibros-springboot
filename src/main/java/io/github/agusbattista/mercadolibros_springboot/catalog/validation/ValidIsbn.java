@@ -9,7 +9,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /*
- * El texto debe ser un ISBN-10 o ISBN-13 correcto.
+ * El texto debe ser un ISBN-10 o ISBN-13 correcto, con las mismas reglas que Isbn.
  * Los valores nulos se consideran válidos: para rechazarlos, combinar con @NotNull.
  */
 @Documented
