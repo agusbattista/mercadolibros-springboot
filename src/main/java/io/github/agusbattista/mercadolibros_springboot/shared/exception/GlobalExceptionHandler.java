@@ -129,7 +129,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     if (this.isUniqueViolation(ex)) {
       log.warn("Conflicto de unicidad: {}", ex.getMessage());
       return this.buildResponse(
-          HttpStatus.CONFLICT, "Ya existe un recurso con los mismos datos únicos");
+          HttpStatus.CONFLICT, "Ya existe un recurso con alguno de los datos ingresados");
     }
     log.error("Violación de integridad de datos:", ex);
     return this.buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_SERVER_ERROR_MESSAGE);
