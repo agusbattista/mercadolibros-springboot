@@ -5,9 +5,12 @@ import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -36,6 +39,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
  */
 @RestControllerAdvice
 @Slf4j
+@NullMarked
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final String INTERNAL_SERVER_ERROR_MESSAGE =
@@ -50,7 +54,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   // Ruta inexistente (404). Sin un controller que coincida, Spring la busca como recurso estático
   @Override
-  protected ResponseEntity<Object> handleNoResourceFoundException(
+  protected @Nullable ResponseEntity<Object> handleNoResourceFoundException(
       NoResourceFoundException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
     log.warn("Ruta no encontrada: {}", ex.getMessage());
     return super.handleExceptionInternal(
@@ -59,7 +63,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   // Método HTTP no soportado (405). Los headers incluyen "Allow" con los métodos permitidos
   @Override
-  protected ResponseEntity<Object> handleHttpRequestMethodNotSupported(
+  protected @Nullable ResponseEntity<Object> handleHttpRequestMethodNotSupported(
       HttpRequestMethodNotSupportedException ex,
       HttpHeaders headers,
       HttpStatusCode status,
@@ -72,7 +76,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   // Content-Type ausente o no soportado (415)
   @Override
-  protected ResponseEntity<Object> handleHttpMediaTypeNotSupported(
+  protected @Nullable ResponseEntity<Object> handleHttpMediaTypeNotSupported(
       HttpMediaTypeNotSupportedException ex,
       HttpHeaders headers,
       HttpStatusCode status,
@@ -88,7 +92,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   // Bad Request (400) - Falta un parámetro obligatorio en la URL
   @Override
-  protected ResponseEntity<Object> handleMissingServletRequestParameter(
+  protected @Nullable ResponseEntity<Object> handleMissingServletRequestParameter(
       MissingServletRequestParameterException ex,
       HttpHeaders headers,
       HttpStatusCode status,
@@ -171,7 +175,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
    * se informa el campo con el mismo formato que los errores de validación.
    */
   @Override
-  protected ResponseEntity<Object> handleHttpMessageNotReadable(
+  protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
       HttpMessageNotReadableException ex,
       HttpHeaders headers,
       HttpStatusCode status,
@@ -212,7 +216,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
    * Los fallos de cada campo se agrupan en un array.
    */
   @Override
-  protected ResponseEntity<Object> handleMethodArgumentNotValid(
+  protected @Nullable ResponseEntity<Object> handleMethodArgumentNotValid(
       MethodArgumentNotValidException ex,
       HttpHeaders headers,
       HttpStatusCode status,
@@ -222,7 +226,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             .collect(
                 Collectors.groupingBy(
                     FieldError::getField,
-                    Collectors.mapping(FieldError::getDefaultMessage, Collectors.toList())));
+                    Collectors.mapping(
+                        error ->
+                            Objects.requireNonNullElse(
+                                error.getDefaultMessage(), "El valor no es válido"),
+                        Collectors.toList())));
     return super.handleExceptionInternal(
         ex, this.buildValidationBody(fieldErrors), headers, status, request);
   }
@@ -254,8 +262,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
    * Reemplaza el cuerpo por defecto (ProblemDetail) para mantener el formato de la API.
    */
   @Override
-  protected ResponseEntity<Object> handleExceptionInternal(
-      Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+  protected @Nullable ResponseEntity<Object> handleExceptionInternal(
+      Exception ex,
+      @Nullable Object body,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
     String message = "La petición no es válida";
     if (status.is5xxServerError()) {
       log.error("Error interno de Spring MVC:", ex);
