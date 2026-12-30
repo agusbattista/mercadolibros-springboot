@@ -70,7 +70,7 @@ public class BookServiceImpl implements BookService {
       String title, String authors, String genre, String publisher, Pageable pageable) {
     PageableValidator.validate(pageable, ALLOWED_SORT_FIELDS);
     String formattedGenre =
-        (genre != null && !genre.isBlank()) ? StringFormatter.formatName(genre) : null;
+        genre != null && !genre.isBlank() ? StringFormatter.formatName(genre) : null;
     Pageable pageableWithId = SortTieBreaker.addId(this.toEntitySort(pageable));
     return this.toPagedResponse(
         bookRepository.findBooksByCriteria(
@@ -86,10 +86,10 @@ public class BookServiceImpl implements BookService {
   @Transactional
   public BookResponseDTO create(BookRequestDTO requestBook) {
     Objects.requireNonNull(requestBook, "El libro que quiere guardar no puede ser nulo");
+    Isbn isbn = new Isbn(requestBook.isbn());
     Genre genre = this.getGenreOrThrow(requestBook.genreId(), "No se puede crear el libro");
     List<Author> authors =
         this.getAuthorsOrThrow(requestBook.authorIds(), "No se puede crear el libro");
-    Isbn isbn = new Isbn(requestBook.isbn());
     Optional<Book> optionalBook = bookRepository.findByIsbnIncludingDeleted(isbn.value());
     if (optionalBook.isPresent()) {
       Book existingBook = optionalBook.get();
@@ -115,11 +115,11 @@ public class BookServiceImpl implements BookService {
     Objects.requireNonNull(uuid, "El UUID no puede ser nulo");
     Objects.requireNonNull(
         requestBook, "Los datos del libro que quiere actualizar no pueden ser nulos");
+    Isbn requestedIsbn = new Isbn(requestBook.isbn());
     Genre genre = this.getGenreOrThrow(requestBook.genreId(), "No se puede actualizar el libro");
     List<Author> authors =
         this.getAuthorsOrThrow(requestBook.authorIds(), "No se puede actualizar el libro");
     Book existingBook = this.getBookByUuidOrThrow(uuid, "No se puede actualizar el libro");
-    Isbn requestedIsbn = new Isbn(requestBook.isbn());
     if (!existingBook.getIsbn().equals(requestedIsbn)) {
       this.checkIsbnIsUniqueOrThrow(requestedIsbn);
     }
@@ -137,7 +137,7 @@ public class BookServiceImpl implements BookService {
   }
 
   private String normalizeFilter(String filter) {
-    return (filter != null && !filter.isBlank()) ? StringFormatter.normalizeSpaces(filter) : null;
+    return filter != null && !filter.isBlank() ? StringFormatter.normalizeSpaces(filter) : null;
   }
 
   private Genre getGenreOrThrow(Long genreId, String errorMessagePrefix) {
@@ -178,7 +178,7 @@ public class BookServiceImpl implements BookService {
         .findByUuid(uuid)
         .orElseThrow(() ->
             new ResourceNotFoundException(
-                errorMessagePrefix + ". " + this.buildUuidNotFoundMessage(uuid)));
+                errorMessagePrefix + ". Libro con UUID: " + uuid + " no encontrado"));
   }
 
   private void updateBookFromRequest(
@@ -201,11 +201,8 @@ public class BookServiceImpl implements BookService {
     }
   }
 
-  private String buildUuidNotFoundMessage(UUID uuid) {
-    return "Libro con UUID: " + uuid + " no encontrado";
-  }
-
-  // "authors" es una lista y no se puede usar en un ORDER BY. Se ordena por el autor principal
+  /* "authors" es una lista y no se puede usar en un ORDER BY. Se ordena por el autor principal
+  "mainAuthorName" */
   private Pageable toEntitySort(Pageable pageable) {
     if (pageable.isUnpaged() || pageable.getSort().getOrderFor(AUTHORS_SORT) == null) {
       return pageable;
