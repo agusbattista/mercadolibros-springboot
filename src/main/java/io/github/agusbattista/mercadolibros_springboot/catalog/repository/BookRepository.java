@@ -34,7 +34,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
       (:authors IS NULL OR EXISTS (
         SELECT 1 FROM b.authors a WHERE LOWER(a.fullName)
           LIKE LOWER(CONCAT('%', :#{escape(#authors ?: '')}, '%')) ESCAPE :#{escapeCharacter()})) AND
-      (:genre IS NULL OR (b.genre.name) = (:genre)) AND
+      (:genre IS NULL OR b.genre.name = :genre) AND
       (:publisher IS NULL OR LOWER(b.publisher)
         LIKE LOWER(CONCAT('%', :#{escape(#publisher ?: '')}, '%')) ESCAPE :#{escapeCharacter()})
       """)
