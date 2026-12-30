@@ -19,8 +19,6 @@ class AuthorRepositoryTest {
   @Autowired private TestEntityManager entityManager;
 
   private Author author1;
-  private Author author2;
-  private Author author3;
 
   @BeforeEach
   void setUp() {
@@ -30,15 +28,13 @@ class AuthorRepositoryTest {
                 "Gabriel García Márquez",
                 "Premio Nobel de Literatura en 1982. Colombiano y escritor."));
 
-    author2 =
-        entityManager.persist(
-            new Author(
-                "Julio Cortázar",
-                "Escritor argentino, uno de los autores más innovadores de su tiempo."));
+    entityManager.persist(
+        new Author(
+            "Julio Cortázar",
+            "Escritor argentino, uno de los autores más innovadores de su tiempo."));
 
-    author3 =
-        entityManager.persist(
-            new Author("Jorge Luis Borges", "Escritor, poeta, ensayista y traductor argentino."));
+    entityManager.persist(
+        new Author("Jorge Luis Borges", "Escritor, poeta, ensayista y traductor argentino."));
 
     entityManager.flush();
   }
